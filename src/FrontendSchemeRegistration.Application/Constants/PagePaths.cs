@@ -129,6 +129,9 @@ public static class PagePaths
     public const string RedirectToComplianceSchemeDashboard = "/redirect-to-compliancescheme-dashboard";
     public const string SubmitToEnvironmentRegulator = "submit-to-environment-regulator";
 
+    // Redirect to FSS with SSO ensuring orgIds claim is populated
+    public const string ViewAndPayFees = "view-and-pay-fees";
+
     public static class Prns
     {
         public const string ChooseYear = "choose-your-recycling-obligations-year";
