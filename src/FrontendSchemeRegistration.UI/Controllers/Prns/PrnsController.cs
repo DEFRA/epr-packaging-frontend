@@ -48,8 +48,10 @@ public class PrnsController : Controller
 	[HttpGet]
 	[Route(PagePaths.Prns.Search)]
 	[RequestedObligationYear]
-	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request)
+	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request, [FromQuery] string? returnUrl = null)
 	{
+		var allowedReturnUrl = ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, _csocOptions.Value);
+
 		var prnsResultViewModel = await _prnService.GetPrnSearchResultsAsync(request);
 
         // stop, there are zero matching PRNs
@@ -73,16 +75,18 @@ public class PrnsController : Controller
 				ViewData.ModelState.AddModelError("search", "enter_prn_or_pern_number");
 		}
 
-		var qs = $"?search={request.Search}&sortBy={request.SortBy}&filterBy={request.FilterBy}&page=";
+		var returnUrlQuery = allowedReturnUrl is null ? string.Empty : $"&returnUrl={Uri.EscapeDataString(allowedReturnUrl)}";
+		var qs = $"?search={request.Search}&sortBy={request.SortBy}&filterBy={request.FilterBy}{returnUrlQuery}&page=";
 
         if (prnsResultViewModel != null)
         {
             prnsResultViewModel.PagingDetail.PagingLink = Url.Action(nameof(SearchPrns)) + qs;
+            prnsResultViewModel.ReturnUrl = allowedReturnUrl;
             await SetEprNextGenPrnLinksAsync(prnsResultViewModel);
         }
 
         await SetSessionBackLinkForShowPrnPage(Url.Action(nameof(SearchPrns)) + qs + request.Page);
-        ViewBag.BackLinkToDisplay = Url.Content($"~/{PagePaths.Prns.ObligationsHome}");
+        ViewBag.BackLinkToDisplay = allowedReturnUrl ?? Url.Content($"~/{PagePaths.Prns.ObligationsHome}");
 
         return View(prnsResultViewModel);
     }

@@ -192,6 +192,42 @@
         }
 
         [Test]
+        public async Task SearchPrns_WithAnAllowedReturnUrl_LinksBackToItAndKeepsItWhenPaging()
+        {
+            const string returnUrl = WasteObligationsBaseAddress + "/producer/abc/obligations?year=2026";
+            var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
+            var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
+            prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
+            _prnServiceMock.Setup(service => service.GetPrnSearchResultsAsync(request)).ReturnsAsync(prnSearchResult);
+
+            var result = await _controller.SearchPrns(request, returnUrl);
+
+            result.Should().BeOfType<ViewResult>();
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(returnUrl);
+            prnSearchResult.ReturnUrl.Should().Be(returnUrl);
+            prnSearchResult.PagingDetail.PagingLink.Should().Contain("&returnUrl=" + Uri.EscapeDataString(returnUrl) + "&page=");
+        }
+
+        [TestCase(null)]
+        [TestCase("https://evil.example/producer/abc/obligations")]
+        [TestCase("/producer/abc/obligations")]
+        public async Task SearchPrns_WithoutAnAllowedReturnUrl_LinksBackToManageObligations(string? returnUrl)
+        {
+            const string obligationsHome = "/report-data/manage-your-recycling-obligations";
+            var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
+            var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
+            prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
+            _prnServiceMock.Setup(service => service.GetPrnSearchResultsAsync(request)).ReturnsAsync(prnSearchResult);
+            _urlHelperMock.Setup(x => x.Content($"~/{PagePaths.Prns.ObligationsHome}")).Returns(obligationsHome);
+
+            await _controller.SearchPrns(request, returnUrl);
+
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(obligationsHome);
+            prnSearchResult.ReturnUrl.Should().BeNull();
+            prnSearchResult.PagingDetail.PagingLink.Should().NotContain("returnUrl");
+        }
+
+        [Test]
         public async Task SearchPrns_ShouldSaveToSession()
         {
             // Arrange
