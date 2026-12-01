@@ -10,13 +10,11 @@ public class ReturnUrlHelperTests
 {
     private static readonly CsocOptions Options = new()
     {
-        WasteObligationsBaseAddress = "https://waste-obligations.example/manage-recycling-obligations",
-        ReturnUrlAllowedHosts = ["other-allowed.example"]
+        WasteObligationsBaseAddress = "https://waste-obligations.example/manage-recycling-obligations"
     };
 
     [TestCase("https://waste-obligations.example/manage-recycling-obligations/producer/abc/obligations?year=2026")]
     [TestCase("https://WASTE-OBLIGATIONS.example/manage-recycling-obligations/cso/abc/obligations/compliance-record?lang=cy")]
-    [TestCase("https://other-allowed.example/manage-recycling-obligations/producer/abc/obligations")]
     public void GetAllowedReturnUrl_ReturnsTheUrl_WhenItsHostIsAllowed(string returnUrl)
     {
         ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, Options).Should().Be(returnUrl);
@@ -28,6 +26,7 @@ public class ReturnUrlHelperTests
     [TestCase("/manage-recycling-obligations/producer/abc/obligations")]
     [TestCase("//evil.example/path")]
     [TestCase("https://evil.example/manage-recycling-obligations")]
+    [TestCase("https://other.example/manage-recycling-obligations/producer/abc/obligations")]
     [TestCase("https://waste-obligations.example.evil.example/path")]
     [TestCase("https://waste-obligations.example@evil.example/path")]
     [TestCase("javascript:alert(1)")]
