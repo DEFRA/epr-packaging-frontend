@@ -81,6 +81,24 @@ public class SearchPrnsLinksTests
     }
 
     [Test]
+    public async Task WithTheReturnUrlRepeated_NeverLinksBackToAnotherHost()
+    {
+        const string allowed = "https://understanding-obligations/producer/abc/obligations?year=2026";
+        SetUp(showPrnsOnCdp: true);
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync(
+            $"{SearchPath}?returnUrl={Uri.EscapeDataString(allowed)}&returnUrl={Uri.EscapeDataString("https://evil.example/phish")}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var content = await response.Content.ReadAsStringAsync();
+        var backLink = Regex.Match(content, "<a[^>]*govuk-back-link[^>]*>").Value;
+        backLink.Should().NotBeEmpty();
+        backLink.Should().MatchRegex("href=\"(https://understanding-obligations/|/report-data/)");
+        content.Should().NotContain("href=\"https://evil.example");
+    }
+
+    [Test]
     public async Task WhenShowPrnsOnCdpDisabled_IgnoresTheReturnUrl()
     {
         const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";

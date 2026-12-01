@@ -39,6 +39,20 @@ public class ReturnUrlHelperTests
     }
 
     [Test]
+    public void GetAllowedReturnUrl_AllowsTheConfiguredHostOnAnotherPort()
+    {
+        const string returnUrl = "https://waste-obligations.example:8443/manage-recycling-obligations/producer/abc/obligations";
+
+        ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, Options).Should().Be(returnUrl);
+    }
+
+    [Test]
+    public void GetAllowedReturnUrl_ReturnsNull_ForASubdomainOfTheConfiguredHost()
+    {
+        ReturnUrlHelper.GetAllowedReturnUrl("https://evil.waste-obligations.example/path", Options).Should().BeNull();
+    }
+
+    [Test]
     public void GetAllowedReturnUrl_AllowsHttp_OnlyForLocalhost()
     {
         var local = new CsocOptions { WasteObligationsBaseAddress = "https://localhost:8015/manage-recycling-obligations" };
