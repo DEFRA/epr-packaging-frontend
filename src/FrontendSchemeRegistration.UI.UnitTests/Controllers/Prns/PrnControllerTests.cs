@@ -765,9 +765,9 @@
 
             var model = response.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<PrnSearchResultListViewModel>().Which;
             var prns = model.ActivePageOfResults;
-            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[0].ExternalId}?year=2026");
-            prns[1].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[1].ExternalId}?year=2026");
-            prns[2].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[2].ExternalId}?year=2026");
+            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[0].ExternalId}?year=2026&lang=en");
+            prns[1].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[1].ExternalId}?year=2026&lang=en");
+            prns[2].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[2].ExternalId}?year=2026&lang=en");
             prns[3].PrnHref.Should().BeNull();
         }
 
@@ -785,7 +785,7 @@
             var response = await _controller.SearchPrns(new SearchPrnsViewModel());
 
             var prns = response.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<PrnSearchResultListViewModel>().Which.ActivePageOfResults;
-            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/cso/{schemeId}/prns/{prns[0].ExternalId}?year=2025");
+            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/cso/{schemeId}/prns/{prns[0].ExternalId}?year=2025&lang=en");
         }
 
         [Test]
@@ -812,7 +812,7 @@
             var response = await _controller.SearchPrns(new SearchPrnsViewModel());
 
             var prns = response.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<PrnSearchResultListViewModel>().Which.ActivePageOfResults;
-            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[0].ExternalId}?year=2025");
+            prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[0].ExternalId}?year=2025&lang=en");
         }
 
         [Test]

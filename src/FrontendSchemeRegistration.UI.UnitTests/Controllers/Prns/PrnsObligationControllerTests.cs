@@ -300,7 +300,7 @@ public class PrnsObligationControllerTests
         csoc.ComplianceYear.Should().Be(2027);
         csoc.SubmissionDeadline.Should().Be(new DateTime(2028, 1, 31));
         csoc.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year=2027");
+            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year=2027&lang=en");
     }
 
     [Test]
@@ -400,7 +400,7 @@ public class PrnsObligationControllerTests
         var year = _fakeTimeProvider.GetUtcNow().GetComplianceYear();
 
         (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year={year}");
+            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year={year}&lang=en");
     }
 
     [Test]
@@ -444,7 +444,7 @@ public class PrnsObligationControllerTests
         var year = _fakeTimeProvider.GetUtcNow().GetComplianceYear();
 
         (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/prns?year={year}");
+            .Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/prns?year={year}&lang=en");
     }
 
     [Test]
@@ -479,7 +479,7 @@ public class PrnsObligationControllerTests
         var result = await _controller.ObligationsHome() as ViewResult;
 
         (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year=2025");
+            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year=2025&lang=en");
     }
 
     [Test]
