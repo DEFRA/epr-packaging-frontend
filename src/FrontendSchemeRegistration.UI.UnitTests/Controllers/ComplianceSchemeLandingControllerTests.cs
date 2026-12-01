@@ -883,7 +883,7 @@ public class ComplianceSchemeLandingControllerTests
         var response = await _complianceSchemeLandingController.Get() as ViewResult;
 
         response!.Model.As<ComplianceSchemeLandingViewModel>().ManageObligationsHref
-            .Should().Be($"https://waste-obligations/cso/{_complianceSchemeTwoId}/obligations/choose-year?lang=en");
+            .Should().Be($"https://waste-obligations/cso/{_complianceSchemeTwoId}/obligations/choose-year");
     }
 
     [Test]

@@ -246,13 +246,14 @@ public static class CsocHelper
             return url;
         }
 
-        // Always say which language, so EPR Next Gen follows a switch back to English too
-        var locale = string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, Language.Welsh,
-            StringComparison.OrdinalIgnoreCase)
-            ? Language.Welsh
-            : Language.English;
+        var locale = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
-        return QueryHelpers.AddQueryString(url, "lang", locale);
+        if (!string.Equals(locale, Language.Welsh, StringComparison.OrdinalIgnoreCase))
+        {
+            return url;
+        }
+
+        return QueryHelpers.AddQueryString(url, "lang", Language.Welsh);
     }
 
     public static string? GetWasteObligationsClearSessionUrl(string? wasteObligationsBaseAddress)

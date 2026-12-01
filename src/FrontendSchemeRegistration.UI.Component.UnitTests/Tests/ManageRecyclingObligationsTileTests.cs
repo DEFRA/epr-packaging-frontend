@@ -27,7 +27,7 @@ public class ManageRecyclingObligationsTileTests
 
         var content = await response.Content.ReadAsStringAsync();
         content.Should().MatchRegex(
-            $"href=\"https://understanding-obligations/cso/[0-9a-f-]{{36}}{WasteObligationsChooseYearPath}\\?lang=en\"");
+            $"href=\"https://understanding-obligations/cso/[0-9a-f-]{{36}}{WasteObligationsChooseYearPath}\"");
         content.Should().NotContain($"href=\"{PagePaths.Prns.ChooseYear}\"");
         content.Should().NotContain($"href=\"{PagePaths.Prns.ObligationsHome}\"");
     }

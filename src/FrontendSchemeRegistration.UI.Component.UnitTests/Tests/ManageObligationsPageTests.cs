@@ -246,7 +246,7 @@ public class ManageObligationsPageTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var organisationId = Guid.Parse("b6f76437-65b6-4ed2-a7d5-c50e9af76201");
-        var expectedHref = $"https://understanding-obligations/producer/{organisationId}/prns?year={ComplianceYear}&amp;lang=en";
+        var expectedHref = $"https://understanding-obligations/producer/{organisationId}/prns?year={ComplianceYear}";
         var content = await response.Content.ReadAsStringAsync();
         content.Should().Contain($"href=\"{expectedHref}\"");
         content.Should().NotContain($"href=\"{PagePaths.Prns.ShowAwaitingAcceptance}\"");
@@ -265,7 +265,7 @@ public class ManageObligationsPageTests
         var response = await Context.Client.GetAsync(ObligationsHomePath);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var expectedHref = $"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/prns?year={ComplianceYear}&amp;lang=en";
+        var expectedHref = $"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/prns?year={ComplianceYear}";
         var content = await response.Content.ReadAsStringAsync();
         content.Should().Contain($"href=\"{expectedHref}\"");
         content.Should().NotContain($"href=\"{PagePaths.Prns.ShowAwaitingAcceptance}\"");

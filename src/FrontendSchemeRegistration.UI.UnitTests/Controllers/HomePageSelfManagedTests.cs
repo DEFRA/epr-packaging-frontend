@@ -525,7 +525,7 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
         var result = await SystemUnderTest.VisitHomePageSelfManaged() as ViewResult;
 
         result!.Model.As<HomePageSelfManagedViewModel>().ManageObligationsHref
-            .Should().Be($"https://waste-obligations/producer/{_organisationId}/obligations/choose-year?lang=en");
+            .Should().Be($"https://waste-obligations/producer/{_organisationId}/obligations/choose-year");
     }
 
     [Test]
