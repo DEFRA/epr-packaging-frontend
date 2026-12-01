@@ -50,7 +50,10 @@ public class PrnsController : Controller
 	[RequestedObligationYear]
 	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request, [FromQuery] string? returnUrl = null)
 	{
-		var allowedReturnUrl = ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, _csocOptions.Value);
+		// Only the EPR Next Gen pages send a way back, and only while they show the PRNs
+		var allowedReturnUrl = await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
+			? ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, _csocOptions.Value)
+			: null;
 		if (allowedReturnUrl is not null)
 		{
 			// Set before the empty-results returns below, so those pages also lead back

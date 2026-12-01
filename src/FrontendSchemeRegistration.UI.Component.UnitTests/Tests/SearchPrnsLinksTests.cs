@@ -81,6 +81,21 @@ public class SearchPrnsLinksTests
     }
 
     [Test]
+    public async Task WhenShowPrnsOnCdpDisabled_IgnoresTheReturnUrl()
+    {
+        const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";
+        SetUp(showPrnsOnCdp: false);
+        await Context.Client.AuthenticateDefaultUser();
+
+        var content = await (await Context.Client.GetAsync(
+            $"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}")).Content.ReadAsStringAsync();
+
+        content.Should().NotContain($"href=\"{returnUrl}\"");
+        content.Should().NotContain("name=\"returnUrl\"");
+        content.Should().Contain($"href=\"/report-data/{PagePaths.Prns.ObligationsHome}\"");
+    }
+
+    [Test]
     public async Task WithAReturnUrlOnAnotherHost_KeepsTheUsualBackLink()
     {
         SetUp(showPrnsOnCdp: true);
