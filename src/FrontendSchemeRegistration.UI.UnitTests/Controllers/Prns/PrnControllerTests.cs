@@ -208,6 +208,19 @@
             prnSearchResult.PagingDetail.PagingLink.Should().Contain("&returnUrl=" + Uri.EscapeDataString(returnUrl) + "&page=");
         }
 
+        [Test]
+        public async Task SearchPrns_WithNoPrnsAndAnAllowedReturnUrl_LinksBackToIt()
+        {
+            const string returnUrl = WasteObligationsBaseAddress + "/cso/abc/obligations";
+            _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>()))
+                .ReturnsAsync(new PrnSearchResultListViewModel { ActivePageOfResults = [] });
+
+            var response = await _controller.SearchPrns(new SearchPrnsViewModel(), returnUrl);
+
+            response.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("SearchPrnsEmpty");
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(returnUrl);
+        }
+
         [TestCase(null)]
         [TestCase("https://evil.example/producer/abc/obligations")]
         [TestCase("/producer/abc/obligations")]

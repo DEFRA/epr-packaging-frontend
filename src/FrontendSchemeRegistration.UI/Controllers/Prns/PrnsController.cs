@@ -51,6 +51,11 @@ public class PrnsController : Controller
 	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request, [FromQuery] string? returnUrl = null)
 	{
 		var allowedReturnUrl = ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, _csocOptions.Value);
+		if (allowedReturnUrl is not null)
+		{
+			// Set before the empty-results returns below, so those pages also lead back
+			ViewBag.BackLinkToDisplay = allowedReturnUrl;
+		}
 
 		var prnsResultViewModel = await _prnService.GetPrnSearchResultsAsync(request);
 

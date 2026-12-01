@@ -3,8 +3,8 @@ namespace FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.Application.Options;
 
 /// <summary>
-///     Checks a returnUrl sent by another service before it is used as a link, so that it can only lead back to an
-///     allowed host: the host of the EPR Next Gen (waste obligations) frontend, or one listed in
+///     Checks a returnUrl sent by another service before it is used as a link, so that it can only lead back, over
+///     https (http only on this machine), to an allowed host: the host of the EPR Next Gen (waste obligations) frontend, or one listed in
 ///     <see cref="CsocOptions.ReturnUrlAllowedHosts" />.
 /// </summary>
 public static class ReturnUrlHelper
@@ -13,7 +13,7 @@ public static class ReturnUrlHelper
     {
         if (string.IsNullOrWhiteSpace(returnUrl)
             || !Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
+            || !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
             || !string.IsNullOrEmpty(uri.UserInfo))
         {
             return null;

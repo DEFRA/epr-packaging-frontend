@@ -17,7 +17,6 @@ public class ReturnUrlHelperTests
     [TestCase("https://waste-obligations.example/manage-recycling-obligations/producer/abc/obligations?year=2026")]
     [TestCase("https://WASTE-OBLIGATIONS.example/manage-recycling-obligations/cso/abc/obligations/compliance-record?lang=cy")]
     [TestCase("https://other-allowed.example/manage-recycling-obligations/producer/abc/obligations")]
-    [TestCase("http://waste-obligations.example:8015/manage-recycling-obligations/producer/abc/obligations")]
     public void GetAllowedReturnUrl_ReturnsTheUrl_WhenItsHostIsAllowed(string returnUrl)
     {
         ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, Options).Should().Be(returnUrl);
@@ -34,9 +33,19 @@ public class ReturnUrlHelperTests
     [TestCase("javascript:alert(1)")]
     [TestCase("ftp://waste-obligations.example/path")]
     [TestCase("https:\\\\evil.example")]
+    [TestCase("http://waste-obligations.example/manage-recycling-obligations/producer/abc/obligations")]
     public void GetAllowedReturnUrl_ReturnsNull_WhenTheUrlIsNotAnAllowedAbsoluteUrl(string? returnUrl)
     {
         ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, Options).Should().BeNull();
+    }
+
+    [Test]
+    public void GetAllowedReturnUrl_AllowsHttp_OnlyForLocalhost()
+    {
+        var local = new CsocOptions { WasteObligationsBaseAddress = "https://localhost:8015/manage-recycling-obligations" };
+
+        ReturnUrlHelper.GetAllowedReturnUrl("http://localhost:3000/producer/abc/obligations", local)
+            .Should().Be("http://localhost:3000/producer/abc/obligations");
     }
 
     [Test]
