@@ -192,6 +192,77 @@
         }
 
         [Test]
+        public async Task SearchPrns_WithAnAllowedReturnUrl_LinksBackToItAndKeepsItWhenPaging()
+        {
+            const string returnUrl = WasteObligationsBaseAddress + "/producer/abc/obligations?year=2026";
+            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
+            var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
+            var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
+            prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
+            _prnServiceMock.Setup(service => service.GetPrnSearchResultsAsync(request)).ReturnsAsync(prnSearchResult);
+
+            var result = await _controller.SearchPrns(request, returnUrl);
+
+            result.Should().BeOfType<ViewResult>();
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(returnUrl);
+            prnSearchResult.ReturnUrl.Should().Be(returnUrl);
+            prnSearchResult.PagingDetail.PagingLink.Should().Contain("&returnUrl=" + Uri.EscapeDataString(returnUrl) + "&page=");
+        }
+
+        [Test]
+        public async Task SearchPrns_WithNoPrnsAndAnAllowedReturnUrl_LinksBackToIt()
+        {
+            const string returnUrl = WasteObligationsBaseAddress + "/cso/abc/obligations";
+            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
+            _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>()))
+                .ReturnsAsync(new PrnSearchResultListViewModel { ActivePageOfResults = [] });
+
+            var response = await _controller.SearchPrns(new SearchPrnsViewModel(), returnUrl);
+
+            response.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("SearchPrnsEmpty");
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(returnUrl);
+        }
+
+        [TestCase(null)]
+        [TestCase("https://evil.example/producer/abc/obligations")]
+        [TestCase("/producer/abc/obligations")]
+        public async Task SearchPrns_WithoutAnAllowedReturnUrl_LinksBackToManageObligations(string? returnUrl)
+        {
+            const string obligationsHome = "/report-data/manage-your-recycling-obligations";
+            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
+            var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
+            var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
+            prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
+            _prnServiceMock.Setup(service => service.GetPrnSearchResultsAsync(request)).ReturnsAsync(prnSearchResult);
+            _urlHelperMock.Setup(x => x.Content($"~/{PagePaths.Prns.ObligationsHome}")).Returns(obligationsHome);
+
+            await _controller.SearchPrns(request, returnUrl);
+
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(obligationsHome);
+            prnSearchResult.ReturnUrl.Should().BeNull();
+            prnSearchResult.PagingDetail.PagingLink.Should().NotContain("returnUrl");
+        }
+
+        [Test]
+        public async Task SearchPrns_WhenShowPrnsOnCdpIsOff_IgnoresAnAllowedReturnUrl()
+        {
+            const string obligationsHome = "/report-data/manage-your-recycling-obligations";
+            const string returnUrl = WasteObligationsBaseAddress + "/producer/abc/obligations?year=2026";
+            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
+            var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
+            var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
+            prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
+            _prnServiceMock.Setup(service => service.GetPrnSearchResultsAsync(request)).ReturnsAsync(prnSearchResult);
+            _urlHelperMock.Setup(x => x.Content($"~/{PagePaths.Prns.ObligationsHome}")).Returns(obligationsHome);
+
+            await _controller.SearchPrns(request, returnUrl);
+
+            _controller.ViewData["BackLinkToDisplay"].Should().Be(obligationsHome);
+            prnSearchResult.ReturnUrl.Should().BeNull();
+            prnSearchResult.PagingDetail.PagingLink.Should().NotContain("returnUrl");
+        }
+
+        [Test]
         public async Task SearchPrns_ShouldSaveToSession()
         {
             // Arrange
