@@ -30,7 +30,7 @@ public class SearchPrnsLinksTests
         foreach (var noteId in new[] { AwaitingAcceptanceNoteId, AcceptedNoteId })
         {
             content.Should().MatchRegex(
-                $"href=\"https://understanding-obligations/(producer|cso)/[0-9a-f-]{{36}}/prns/{noteId}\\?year=[0-9]{{4}}\"");
+                $"href=\"https://understanding-obligations/(producer|cso)/[0-9a-f-]{{36}}/prns/{noteId}\\?year=[0-9]{{4}}&amp;from=search\"");
             content.Should().NotContain($"href=\"/report-data/{PagePaths.Prns.ShowSelected}/{noteId}\"");
         }
     }
