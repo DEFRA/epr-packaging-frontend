@@ -833,6 +833,28 @@ public class CsocHelperTests
     }
 
     [Test]
+    [SetUICulture(Language.Welsh)]
+    public void GetPrnUrl_FromTheSearch_ShouldSaySoBeforeTheLanguage()
+    {
+        var organisationId = Guid.NewGuid();
+        var prnId = Guid.NewGuid();
+
+        var result = CsocHelper.GetPrnUrl(
+            "https://understanding-obligations",
+            new Organisation
+            {
+                Id = organisationId,
+                OrganisationRole = OrganisationRoles.Producer
+            },
+            null,
+            prnId,
+            2026,
+            fromSearch: true);
+
+        result.Should().Be($"https://understanding-obligations/producer/{organisationId}/prns/{prnId}?year=2026&from=search&lang=cy");
+    }
+
+    [Test]
     public void GetPrnUrl_WhenBaseAddressMissing_ShouldBeNull()
     {
         var result = CsocHelper.GetPrnUrl(

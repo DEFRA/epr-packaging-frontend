@@ -140,15 +140,21 @@ public static class CsocHelper
         GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, "/obligations/choose-year");
 
     /// <summary>
-    ///     The EPR Next Gen PRN page for one PRN or PERN (by its external id), for the year the user is in.
+    ///     The EPR Next Gen PRN page for one PRN or PERN (by its external id), for the year the user is in. From the
+    ///     search, it says so, and the page's Back link returns to the search.
     /// </summary>
     public static string? GetPrnUrl(
         string? baseEndpoint,
         Organisation organisation,
         RegistrationSession? registrationSession,
         Guid prnId,
-        int year) =>
-        GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, $"/prns/{prnId}?year={year}");
+        int year,
+        bool fromSearch = false) =>
+        GetWasteObligationsOrganisationUrl(
+            baseEndpoint,
+            organisation,
+            registrationSession,
+            $"/prns/{prnId}?year={year}" + (fromSearch ? "&from=search" : string.Empty));
 
     private static string? GetWasteObligationsOrganisationUrl(
         string? baseEndpoint,
