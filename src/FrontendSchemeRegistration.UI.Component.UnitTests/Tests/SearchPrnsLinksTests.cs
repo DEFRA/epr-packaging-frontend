@@ -1,7 +1,6 @@
 namespace FrontendSchemeRegistration.UI.Component.UnitTests.Tests;
 
 using System.Net;
-using System.Text.RegularExpressions;
 using Application.Constants;
 using Application.Enums;
 using Extensions;
@@ -64,67 +63,36 @@ public class SearchPrnsLinksTests
         next.Should().Contain("Chwilio PRNs a PERNs");
     }
 
-    [Test]
-    public async Task WithAnAllowedReturnUrl_BackSearchAndClearAllLeadBackToIt()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ShowsNoBackLinkAndIgnoresAReturnUrl(bool showPrnsOnCdp)
     {
         const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";
-        SetUp(showPrnsOnCdp: true);
+        SetUp(showPrnsOnCdp);
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync($"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var content = await response.Content.ReadAsStringAsync();
-        content.Should().MatchRegex($"class=\"govuk-back-link\"[^>]*href=\"{Regex.Escape(returnUrl)}\"|href=\"{Regex.Escape(returnUrl)}\"[^>]*class=\"govuk-back-link\"");
-        content.Should().Contain($"name=\"returnUrl\" value=\"{returnUrl}\"");
-        content.Should().Contain($"href=\"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}\"");
+        content.Should().NotContain("govuk-back-link");
+        content.Should().NotContain("name=\"returnUrl\"");
+        content.Should().NotContain($"href=\"{returnUrl}\"");
     }
 
-    [Test]
-    public async Task WithTheReturnUrlRepeated_NeverLinksBackToAnotherHost()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task WithNoPrnsOrPerns_ShowsNoBackLink(bool showPrnsOnCdp)
     {
-        const string allowed = "https://understanding-obligations/producer/abc/obligations?year=2026";
-        SetUp(showPrnsOnCdp: true);
+        SetUp(showPrnsOnCdp, WebApiOptions.PrnSearchDataType.None);
         await Context.Client.AuthenticateDefaultUser();
 
-        var response = await Context.Client.GetAsync(
-            $"{SearchPath}?returnUrl={Uri.EscapeDataString(allowed)}&returnUrl={Uri.EscapeDataString("https://evil.example/phish")}");
+        var response = await Context.Client.GetAsync(SearchPath);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var content = await response.Content.ReadAsStringAsync();
-        var backLink = Regex.Match(content, "<a[^>]*govuk-back-link[^>]*>").Value;
-        backLink.Should().NotBeEmpty();
-        backLink.Should().MatchRegex("href=\"(https://understanding-obligations/|/report-data/)");
-        content.Should().NotContain("href=\"https://evil.example");
-    }
-
-    [Test]
-    public async Task WhenShowPrnsOnCdpDisabled_IgnoresTheReturnUrl()
-    {
-        const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";
-        SetUp(showPrnsOnCdp: false);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var content = await (await Context.Client.GetAsync(
-            $"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}")).Content.ReadAsStringAsync();
-
-        content.Should().NotContain($"href=\"{returnUrl}\"");
-        content.Should().NotContain("name=\"returnUrl\"");
-        content.Should().Contain($"href=\"/report-data/{PagePaths.Prns.ObligationsHome}\"");
-    }
-
-    [Test]
-    public async Task WithAReturnUrlOnAnotherHost_KeepsTheUsualBackLink()
-    {
-        SetUp(showPrnsOnCdp: true);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var content = await (await Context.Client.GetAsync(
-            $"{SearchPath}?returnUrl={Uri.EscapeDataString("https://evil.example/phish")}")).Content.ReadAsStringAsync();
-
-        content.Should().NotContain("href=\"https://evil.example");
-        content.Should().NotContain("name=\"returnUrl\"");
-        content.Should().Contain($"href=\"/report-data/{PagePaths.Prns.ObligationsHome}\"");
+        content.Should().Contain("You have no PRNs or PERNs issued to your");
+        content.Should().NotContain("govuk-back-link");
     }
 
     [TearDown]
@@ -133,7 +101,7 @@ public class SearchPrnsLinksTests
         Context.Dispose();
     }
 
-    private void SetUp(bool showPrnsOnCdp)
+    private void SetUp(bool showPrnsOnCdp, WebApiOptions.PrnSearchDataType prnSearchData = WebApiOptions.PrnSearchDataType.Default)
     {
         Context.SetUp(
             overrideSession: true,
@@ -142,6 +110,6 @@ public class SearchPrnsLinksTests
                 { "FeatureManagement:ShowPrn", "true" },
                 { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
             },
-            new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved });
+            new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved, PrnSearchData = prnSearchData });
     }
 }

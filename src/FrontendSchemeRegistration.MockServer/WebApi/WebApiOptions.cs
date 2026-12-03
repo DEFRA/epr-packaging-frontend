@@ -27,6 +27,7 @@ public class WebApiOptions
         PrnSearchDataType.DecemberWasteInFlashWindow => "v1_prn_search_december_waste_in_flash_window.json",
         PrnSearchDataType.AllDecemberWasteInFlashWindow => "v1_prn_search_all_december_waste_in_flash_window.json",
         PrnSearchDataType.DecemberWasteSingleYearInFlashWindow => "v1_prn_search_december_waste_single_year_in_flash_window.json",
+        PrnSearchDataType.None => "v1_prn_search_none.json",
         _ => "v1_prn_search.json"
     };
 
@@ -68,7 +69,12 @@ public class WebApiOptions
         ///     One December Waste PRN issued in Dec 2026 with obligation year 2025, so only 2026 can be chosen: the flash
         ///     reads a single year, not a choice of two (in the Dec/Jan flash window when the clock is Dec 2026).
         /// </summary>
-        DecemberWasteSingleYearInFlashWindow
+        DecemberWasteSingleYearInFlashWindow,
+
+        /// <summary>
+        ///     No PRNs or PERNs at all.
+        /// </summary>
+        None
     }
 
     public enum ComplianceDeclarationStatusType
