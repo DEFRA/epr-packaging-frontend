@@ -35,10 +35,6 @@
 								}
 							</datalist>
 							<input type="hidden" id="source" name="source" value="">
-							@if (!string.IsNullOrEmpty(Model.ReturnUrl))
-							{
-								<input type="hidden" id="returnUrl" name="returnUrl" value="@Model.ReturnUrl">
-							}
 						</div>
 						<button type="submit" class="govuk-button">
 							@Localizer["search"]
@@ -81,8 +77,7 @@
 						</select>
 					</div>
 					<div class="govuk-!-margin-bottom-6">
-						@Html.ActionLink(Localizer["clear_sort_and_filter"].Value, nameof(PrnsController.SearchPrns), "Prns",
-															string.IsNullOrEmpty(Model.ReturnUrl) ? null : new { returnUrl = Model.ReturnUrl },
+						@Html.ActionLink(Localizer["clear_sort_and_filter"].Value, nameof(PrnsController.SearchPrns), "Prns", null,
 															new
 															{
 																@class = "govuk-link"
