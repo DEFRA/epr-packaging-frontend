@@ -213,7 +213,8 @@ public class PrnsController : Controller
                 organisation,
                 session?.RegistrationSession,
                 prn.ExternalId,
-                year);
+                year,
+                fromSearch: true);
         }
     }
 
