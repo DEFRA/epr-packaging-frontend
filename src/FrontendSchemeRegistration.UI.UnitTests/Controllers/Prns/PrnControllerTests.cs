@@ -715,7 +715,7 @@
         }
 
         [Test]
-        public async Task SearchPrns_WhenShowPrnsOnCdp_LinksAwaitingAcceptedAndRejectedNotesToEprNextGenForTheYear()
+        public async Task SearchPrns_WhenShowPrnsOnCdp_LinksEveryNoteToEprNextGenForTheYear()
         {
             var organisationId = Guid.NewGuid();
             GivenSignedInAs(new Organisation { Id = organisationId, OrganisationRole = OrganisationRoles.Producer });
@@ -730,7 +730,7 @@
             prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[0].ExternalId}?year=2026&from=search");
             prns[1].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[1].ExternalId}?year=2026&from=search");
             prns[2].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[2].ExternalId}?year=2026&from=search");
-            prns[3].PrnHref.Should().BeNull();
+            prns[3].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/producer/{organisationId}/prns/{prns[3].ExternalId}?year=2026&from=search");
         }
 
         [Test]
