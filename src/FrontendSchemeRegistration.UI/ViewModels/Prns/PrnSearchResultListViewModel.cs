@@ -20,11 +20,6 @@
         public string? SelectedSort { get; set; }
 		public int ComplianceYear { get; set; }
 
-        /// <summary>
-        ///     Where Back goes, when the search was opened from another service; carried through searching and paging.
-        /// </summary>
-        public string? ReturnUrl { get; set; }
-
         public SelectList FilterOptions
         {
 	        get

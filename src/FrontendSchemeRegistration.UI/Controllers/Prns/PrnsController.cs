@@ -48,18 +48,8 @@ public class PrnsController : Controller
 	[HttpGet]
 	[Route(PagePaths.Prns.Search)]
 	[RequestedObligationYear]
-	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request, [FromQuery] string? returnUrl = null)
+	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request)
 	{
-		// Only the EPR Next Gen pages send a way back, and only while they show the PRNs
-		var allowedReturnUrl = await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
-			? ReturnUrlHelper.GetAllowedReturnUrl(returnUrl, _csocOptions.Value)
-			: null;
-		if (allowedReturnUrl is not null)
-		{
-			// Set before the empty-results returns below, so those pages also lead back
-			ViewBag.BackLinkToDisplay = allowedReturnUrl;
-		}
-
 		var prnsResultViewModel = await _prnService.GetPrnSearchResultsAsync(request);
 
         // stop, there are zero matching PRNs
@@ -83,19 +73,18 @@ public class PrnsController : Controller
 				ViewData.ModelState.AddModelError("search", "enter_prn_or_pern_number");
 		}
 
-		var returnUrlQuery = allowedReturnUrl is null ? string.Empty : $"&returnUrl={Uri.EscapeDataString(allowedReturnUrl)}";
-		var qs = $"?search={request.Search}&sortBy={request.SortBy}&filterBy={request.FilterBy}{returnUrlQuery}&page=";
+		var qs = $"?search={request.Search}&sortBy={request.SortBy}&filterBy={request.FilterBy}&page=";
 
         if (prnsResultViewModel != null)
         {
             prnsResultViewModel.PagingDetail.PagingLink = Url.Action(nameof(SearchPrns)) + qs;
-            prnsResultViewModel.ReturnUrl = allowedReturnUrl;
             await SetEprNextGenPrnLinksAsync(prnsResultViewModel);
         }
 
         await SetSessionBackLinkForShowPrnPage(Url.Action(nameof(SearchPrns)) + qs + request.Page);
-        ViewBag.BackLinkToDisplay = allowedReturnUrl ?? Url.Content($"~/{PagePaths.Prns.ObligationsHome}");
 
+        // No Back link: reached from EPR Next Gen, it would lead into the Azure journey. Until the search is
+        // rebuilt on EPR Next Gen, the browser's back button is the way back.
         return View(prnsResultViewModel);
     }
 
