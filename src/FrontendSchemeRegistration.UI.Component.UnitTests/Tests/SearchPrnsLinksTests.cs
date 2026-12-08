@@ -1,6 +1,7 @@
 namespace FrontendSchemeRegistration.UI.Component.UnitTests.Tests;
 
 using System.Net;
+using System.Text.RegularExpressions;
 using Application.Constants;
 using Application.Enums;
 using Extensions;
@@ -61,6 +62,26 @@ public class SearchPrnsLinksTests
 
         welsh.Should().Contain("Chwilio PRNs a PERNs");
         next.Should().Contain("Chwilio PRNs a PERNs");
+    }
+
+    [TestCase("cy", "en", "Search PRNs and PERNs")]
+    [TestCase("en", "cy", "Chwilio PRNs a PERNs")]
+    public async Task SelectingTheOtherLanguage_OnASearchOpenedWithLang_ShowsItAndKeepsTheRestOfTheQuery(
+        string opened, string selected, string expectedHeading)
+    {
+        SetUp(showPrnsOnCdp: true);
+        await Context.Client.AuthenticateDefaultUser();
+        var page = await (await Context.Client.GetAsync($"{SearchPath}?year=2026&lang={opened}")).Content.ReadAsStringAsync();
+        var switcherLink = WebUtility.HtmlDecode(
+            Regex.Match(page, $"href=\"([^\"]*culture={selected}[^\"]*)\"").Groups[1].Value);
+
+        var returnTo = (await Context.Client.GetAsync(switcherLink)).Headers.Location!.ToString();
+        var switched = await (await Context.Client.GetAsync(returnTo)).Content.ReadAsStringAsync();
+        var next = await (await Context.Client.GetAsync(SearchPath)).Content.ReadAsStringAsync();
+
+        returnTo.Should().Be($"{SearchPath}?year=2026");
+        switched.Should().Contain(expectedHeading);
+        next.Should().Contain(expectedHeading);
     }
 
     [TestCase(true)]
