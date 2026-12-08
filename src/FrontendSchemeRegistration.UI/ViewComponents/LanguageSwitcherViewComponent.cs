@@ -4,8 +4,10 @@ using Constants;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
+using Sessions;
 using ViewModels.Shared;
 
 public class LanguageSwitcherViewComponent : ViewComponent
@@ -42,7 +44,16 @@ public class LanguageSwitcherViewComponent : ViewComponent
         var reExecute = HttpContext.Features.Get<IStatusCodeReExecuteFeature>();
 
         return reExecute is null
-            ? $"~{Request.Path}{Request.QueryString}"
-            : $"~{reExecute.OriginalPath}{reExecute.OriginalQueryString}";
+            ? $"~{Request.Path}{WithoutLanguage(Request.QueryString.Value)}"
+            : $"~{reExecute.OriginalPath}{WithoutLanguage(reExecute.OriginalQueryString)}";
+    }
+
+    // A language in the query wins over the saved choice, so returning with it would undo the switch.
+    private static QueryString WithoutLanguage(string? query)
+    {
+        var values = QueryHelpers.ParseQuery(query);
+        values.Remove(SessionRequestCultureProvider.LanguageQueryKey);
+
+        return QueryString.Create(values);
     }
 }

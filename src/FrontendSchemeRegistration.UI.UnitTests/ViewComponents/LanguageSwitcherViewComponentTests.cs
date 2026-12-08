@@ -107,5 +107,64 @@ namespace FrontendSchemeRegistration.UI.UnitTests.ViewComponents
             var model = result!.ViewData.Model as LanguageSwitcherModel;
             model!.ReturnUrl.Should().Be($"~{ORIGINAL_PATH}{ORIGINAL_QUERY}");
         }
+
+        [TestCase("?lang=cy", "")]
+        [TestCase("?year=2026&lang=cy", "?year=2026")]
+        [TestCase("?lang=en&year=2026&page=2", "?year=2026&page=2")]
+        [TestCase("?year=2026&LANG=CY", "?year=2026")]
+        [TestCase("?lang=cy&year=2026&lang=en", "?year=2026")]
+        [TestCase("?search=a%26b&lang=cy", "?search=a%26b")]
+        [TestCase("?year=2026", "?year=2026")]
+        public async Task Invoke_ReturnUrl_LeavesOutTheLanguageSoTheChosenOneApplies(string query, string expectedQuery)
+        {
+            // Act
+            var returnUrl = await GetReturnUrl(new QueryString(query));
+
+            // Assert
+            returnUrl.Should().Be($"~/test{expectedQuery}");
+        }
+
+        [Test]
+        public async Task Invoke_WhenReExecutedByStatusCodePages_LeavesOutTheLanguageOfTheOriginalRequest()
+        {
+            // Act
+            var returnUrl = await GetReturnUrl(
+                new QueryString("?statusCode=404"),
+                new StatusCodeReExecuteFeature
+                {
+                    OriginalPath = "/no-such-page",
+                    OriginalQueryString = "?lang=cy&year=2026"
+                });
+
+            // Assert
+            returnUrl.Should().Be("~/no-such-page?year=2026");
+        }
+
+        private static async Task<string> GetReturnUrl(QueryString query, IStatusCodeReExecuteFeature? reExecute = null)
+        {
+            var options = new RequestLocalizationOptions();
+            options.AddSupportedCultures(Language.English, Language.Welsh);
+
+            var httpContext = new DefaultHttpContext();
+            httpContext.Request.Path = "/test";
+            httpContext.Request.QueryString = query;
+            httpContext.Features.Set<IRequestCultureFeature>(
+                new RequestCultureFeature(new RequestCulture(Language.English), null));
+            if (reExecute is not null)
+            {
+                httpContext.Features.Set(reExecute);
+            }
+
+            var systemUnderTest = new LanguageSwitcherViewComponent(Options.Create(options), Mock.Of<IFeatureManager>())
+            {
+                ViewComponentContext = new ViewComponentContext
+                {
+                    ViewContext = new ViewContext { HttpContext = httpContext }
+                }
+            };
+
+            var result = await systemUnderTest.InvokeAsync() as ViewViewComponentResult;
+            return ((LanguageSwitcherModel)result!.ViewData!.Model!).ReturnUrl;
+        }
     }
 }

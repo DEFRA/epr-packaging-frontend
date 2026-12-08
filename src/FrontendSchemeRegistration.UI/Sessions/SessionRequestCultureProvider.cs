@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Localization;
 
 public class SessionRequestCultureProvider : RequestCultureProvider
 {
-    private const string LanguageQueryKey = "lang";
+    public const string LanguageQueryKey = "lang";
 
     public override async Task<ProviderCultureResult?> DetermineProviderCultureResult(HttpContext httpContext)
     {
