@@ -27,10 +27,6 @@ public class CdpRedirectTests
     [TestCase("selected-prn/" + NoteId, "/prns/" + NoteId)]
     [TestCase("accept-prn/" + NoteId, "/prns/" + NoteId)]
     [TestCase("reject-prn/" + NoteId, "/prns/" + NoteId)]
-    [TestCase("view-awaiting-acceptance", "/prns")]
-    [TestCase("view-awaiting-acceptance?search=abc&sortBy=tonnage-asc&filterBy=awaiting-plastic&page=2", "/prns?search=abc&sort=TonnageAscending&material=Plastic&page=2")]
-    [TestCase("view-awaiting-acceptance-alt?sortBy=date-issued-asc&filterBy=awaiting-steel&page=2", "/prns?sort=IssuedAtAscending&material=Steel&page=2")]
-    [TestCase("view-awaiting-acceptance-alt", "/prns")]
     [TestCase("confirm-accept-bulk", "/prns")]
     [TestCase("download-prns-csv?year=2027", "/obligations/prns.csv?year=2027")]
     [TestCase("download-prns-csv", "/obligations/choose-year")]
@@ -45,6 +41,18 @@ public class CdpRedirectTests
         response.Headers.Location!.ToString().Should()
             .MatchRegex("^https://understanding-obligations/producer/[0-9a-f-]{36}/")
             .And.EndWith(cdpPage);
+    }
+
+    [TestCase(PagePaths.Prns.Search)]
+    [TestCase(PagePaths.Prns.ShowAwaitingAcceptance)]
+    public async Task ThePrnListPages_StayOnAzure(string azurePage)
+    {
+        SetUp();
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync($"/report-data/{azurePage}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
     }
 
     [Test]

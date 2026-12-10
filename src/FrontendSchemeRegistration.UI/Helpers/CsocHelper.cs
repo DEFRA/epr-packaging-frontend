@@ -194,8 +194,7 @@ public static class CsocHelper
         CdpPage page,
         int? year,
         string? material,
-        string? id,
-        IReadOnlyDictionary<string, string?>? listQuery = null)
+        string? id)
     {
         if (string.IsNullOrWhiteSpace(baseEndpoint) || !organisation.Id.HasValue)
         {
@@ -232,11 +231,6 @@ public static class CsocHelper
         if (yearQuery.HasValue)
         {
             url = QueryHelpers.AddQueryString(url, "year", yearQuery.Value.ToString(CultureInfo.InvariantCulture));
-        }
-
-        if (listQuery is not null)
-        {
-            url = QueryHelpers.AddQueryString(url, listQuery);
         }
 
         return AppendLangQuery(url);

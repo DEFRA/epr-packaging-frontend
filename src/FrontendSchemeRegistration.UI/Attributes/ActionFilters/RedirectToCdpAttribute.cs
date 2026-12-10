@@ -145,8 +145,7 @@ public class RedirectToCdpFilter(
             target,
             year,
             routeValues["material"]?.ToString(),
-            routeValues["id"]?.ToString(),
-            target == CdpPage.PrnList ? CdpPrnListQuery.From(context.HttpContext.Request.Query) : null);
+            routeValues["id"]?.ToString());
         return url is null ? null : new RedirectResult(url);
     }
 }

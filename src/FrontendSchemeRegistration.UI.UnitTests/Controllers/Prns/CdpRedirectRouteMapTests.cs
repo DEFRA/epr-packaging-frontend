@@ -12,14 +12,15 @@ using UI.Helpers;
 [TestFixture]
 public class CdpRedirectRouteMapTests
 {
-    private static readonly Dictionary<string, CdpPage> ExpectedGetRoutes = new()
+    private static readonly Dictionary<string, CdpPage?> ExpectedGetRoutes = new()
     {
         [PagePaths.Prns.ObligationsHome] = CdpPage.Obligations,
         [PagePaths.Prns.ObligationPerMaterial + "/{material}"] = CdpPage.ObligationsPerMaterial,
         [PagePaths.Prns.ChooseYear] = CdpPage.ChooseYear,
         [PagePaths.Prns.ComplianceCertificate] = CdpPage.ComplianceRecord,
-        [PagePaths.Prns.Search] = CdpPage.PrnList,
-        [PagePaths.Prns.ShowAwaitingAcceptance] = CdpPage.PrnList,
+        // The PRN and PERN search and the awaiting acceptance list stay on Azure.
+        [PagePaths.Prns.Search] = null,
+        [PagePaths.Prns.ShowAwaitingAcceptance] = null,
         [PagePaths.Prns.DownloadAllPRNsAndPERNs] = CdpPage.PrnsCsv,
         [PagePaths.Prns.ShowSelected + "/{id:guid}"] = CdpPage.Prn,
         [PagePaths.Prns.DownloadSelectedPRNPdf + "/{id:guid}"] = CdpPage.Prn,
@@ -45,7 +46,7 @@ public class CdpRedirectRouteMapTests
             .Select(action => (Route: action.GetCustomAttribute<RouteAttribute>()!.Template, Action: action));
 
     [Test]
-    public void EveryPrnAndObligationsPageLoad_RedirectsToItsCdpPage()
+    public void EveryPrnAndObligationsPageLoad_RedirectsOnlyWhereExpected()
     {
         var actual = GetActions().ToDictionary(
             x => x.Route,
@@ -55,7 +56,7 @@ public class CdpRedirectRouteMapTests
         actual.Keys.Should().BeEquivalentTo(ExpectedGetRoutes.Keys);
         foreach (var (route, page) in ExpectedGetRoutes)
         {
-            actual[route].Should().Be(page, $"the {route} page load redirects to {page}");
+            actual[route].Should().Be(page, $"the {route} page load should redirect to {page?.ToString() ?? "nowhere"}");
         }
     }
 }

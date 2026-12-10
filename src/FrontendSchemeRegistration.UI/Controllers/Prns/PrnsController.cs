@@ -46,7 +46,6 @@ public class PrnsController : Controller
     }
 
 	[HttpGet]
-	[RedirectToCdp(CdpPage.PrnList)]
 	[Route(PagePaths.Prns.Search)]
 	[RequestedObligationYear]
 	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request)
@@ -92,7 +91,6 @@ public class PrnsController : Controller
     // Select single or multiple Prns to accept or reject. Step 1 of 5 choose PRN(s) from list
     [HttpGet]
     [HttpPost]
-    [RedirectToCdp(CdpPage.PrnList)]
     [Route(PagePaths.Prns.ShowAwaitingAcceptance)]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
