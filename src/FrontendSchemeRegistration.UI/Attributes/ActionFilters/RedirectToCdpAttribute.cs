@@ -5,6 +5,7 @@ using System.Security.Claims;
 using EPR.Common.Authorization.Models;
 using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
+using FrontendSchemeRegistration.Application.Extensions;
 using FrontendSchemeRegistration.Application.Options;
 using FrontendSchemeRegistration.Application.Services.Interfaces;
 using FrontendSchemeRegistration.UI.Constants;
@@ -107,8 +108,15 @@ public class RedirectToCdpFilter(
             ? requestedYear
             : null;
 
-        // The CDP download is for one year and fails without it, so the user chooses one.
-        var target = page == CdpPage.PrnsCsv && year is null ? CdpPage.ChooseYear : page;
+        var target = page switch
+        {
+            // There are no obligations to show for these years, only the compliance record.
+            CdpPage.Obligations or CdpPage.ObligationsPerMaterial
+                when year <= ObligationYearOptions.CsocUnavailablePastYear => CdpPage.ComplianceRecord,
+            // The CDP download is for one year and fails without it, so the user chooses one.
+            CdpPage.PrnsCsv when year is null => CdpPage.ChooseYear,
+            _ => page
+        };
 
         var url = CsocHelper.GetCdpPageUrl(
             csocOptions.Value.WasteObligationsBaseAddress,

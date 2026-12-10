@@ -64,6 +64,10 @@ public class RedirectToCdpAttributeTests
     }
 
     [TestCase(CdpPage.Obligations, "?year=2027", null, null, "/obligations?year=2027")]
+    [TestCase(CdpPage.Obligations, "?year=2026", null, null, "/obligations?year=2026")]
+    [TestCase(CdpPage.Obligations, "?year=2025", null, null, "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.Obligations, "?year=2024", null, null, "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.ObligationsPerMaterial, "?year=2025", "plastic", null, "/obligations/compliance-record?year=2025")]
     [TestCase(CdpPage.ChooseYear, "?year=2027&page=3", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.ObligationsPerMaterial, "?year=2027", "plastic", null, "/obligations/plastic?year=2027")]
     [TestCase(CdpPage.ComplianceRecord, "", null, null, "/obligations/compliance-record?year=2025")]
