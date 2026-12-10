@@ -1336,7 +1336,7 @@ public class PrnsObligationControllerTests
     public async Task ChooseYear_Post_When_Year_Selected_Saves_Session_And_Redirects(bool redirectToCdp, int? yearOnAddress)
     {
         _featureManagerMock
-            .Setup(x => x.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp))
+            .Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
             .ReturnsAsync(redirectToCdp);
         _fakeTimeProvider.SetUtcNow(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
         _featureManagerMock

@@ -58,7 +58,7 @@ public class RedirectToCdpFilter(
     private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)
     {
         if (!HttpMethods.IsGet(context.HttpContext.Request.Method) ||
-            !await featureManager.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp))
+            !await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
         {
             return null;
         }

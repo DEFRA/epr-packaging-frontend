@@ -18,7 +18,6 @@ public class CdpRedirectTests(string organisationRole) : TestBase
         await ReconfigureAsync(
             new Dictionary<string, string?>
             {
-                ["FeatureManagement:RedirectPrnPagesToCdp"] = "true",
                 ["FeatureManagement:ShowPrnsOnCdp"] = "true",
                 ["FeatureManagement:ShowMultiYearObligations"] = "true",
                 ["Csoc:WasteObligationsBaseAddress"] = CdpBaseAddress

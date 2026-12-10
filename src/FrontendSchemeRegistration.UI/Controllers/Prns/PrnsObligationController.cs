@@ -269,7 +269,7 @@ public class PrnsObligationController : Controller
         }
 
         // The redirect to CDP only sees the address, so the chosen year has to be on it.
-        return await _featureManager.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)
+        return await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
             ? RedirectToAction(nameof(ObligationsHome), new { year = model.SelectedYear.Value })
             : RedirectToAction(nameof(ObligationsHome));
     }

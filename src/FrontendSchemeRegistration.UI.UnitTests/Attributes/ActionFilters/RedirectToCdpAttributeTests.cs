@@ -43,7 +43,7 @@ public class RedirectToCdpAttributeTests
         _originalUiCulture = CultureInfo.CurrentUICulture;
         _next = new Mock<ActionExecutionDelegate>();
         _featureManager = new Mock<IFeatureManager>();
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)).ReturnsAsync(true);
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         _complianceSchemeService = new Mock<IComplianceSchemeService>();
         _sessionManager = new Mock<ISessionManager<FrontendSchemeRegistrationSession>>();
         _session = new FrontendSchemeRegistrationSession();
@@ -212,7 +212,7 @@ public class RedirectToCdpAttributeTests
     [Test]
     public async Task CallsNext_WhenTheRedirectIsSwitchedOff()
     {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)).ReturnsAsync(false);
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
         var context = CreateContext("?year=2027");
 
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);

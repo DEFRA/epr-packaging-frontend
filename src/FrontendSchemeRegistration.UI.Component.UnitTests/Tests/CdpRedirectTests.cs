@@ -128,10 +128,9 @@ public class CdpRedirectTests
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
-                { "FeatureManagement:RedirectPrnPagesToCdp", redirect ? "true" : "false" },
                 { "FeatureManagement:ShowPrn", "true" },
                 { "FeatureManagement:ShowMultiYearObligations", "true" },
-                { "FeatureManagement:ShowPrnsOnCdp", "true" }
+                { "FeatureManagement:ShowPrnsOnCdp", redirect ? "true" : "false" }
             },
             new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved, OrganisationRole = organisationRole });
     }

@@ -18,24 +18,6 @@ public class SearchPrnsLinksTests
     private ComponentTestContext Context { get; } = new();
 
     [Test]
-    public async Task WhenShowPrnsOnCdpEnabled_NoteNumbersLinkToTheEprNextGenPrnPageForTheYear()
-    {
-        SetUp(showPrnsOnCdp: true);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var response = await Context.Client.GetAsync(SearchPath);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        foreach (var noteId in new[] { AwaitingAcceptanceNoteId, AcceptedNoteId })
-        {
-            content.Should().MatchRegex(
-                $"href=\"https://understanding-obligations/(producer|cso)/[0-9a-f-]{{36}}/prns/{noteId}\\?year=[0-9]{{4}}&amp;from=search\"");
-            content.Should().NotContain($"href=\"/report-data/{PagePaths.Prns.ShowSelected}/{noteId}\"");
-        }
-    }
-
-    [Test]
     public async Task WhenShowPrnsOnCdpDisabled_NoteNumbersKeepThePackagingPrnPage()
     {
         SetUp(showPrnsOnCdp: false);
@@ -54,7 +36,7 @@ public class SearchPrnsLinksTests
     [Test]
     public async Task WithLangInTheQuery_ShowsTheSearchInWelshAndKeepsWelshForTheNextPage()
     {
-        SetUp(showPrnsOnCdp: true);
+        SetUp(showPrnsOnCdp: false);
         await Context.Client.AuthenticateDefaultUser();
 
         var welsh = await (await Context.Client.GetAsync($"{SearchPath}?lang=cy")).Content.ReadAsStringAsync();
@@ -69,7 +51,7 @@ public class SearchPrnsLinksTests
     public async Task SelectingTheOtherLanguage_OnASearchOpenedWithLang_ShowsItAndKeepsTheRestOfTheQuery(
         string opened, string selected, string expectedHeading)
     {
-        SetUp(showPrnsOnCdp: true);
+        SetUp(showPrnsOnCdp: false);
         await Context.Client.AuthenticateDefaultUser();
         var page = await (await Context.Client.GetAsync($"{SearchPath}?year=2026&lang={opened}")).Content.ReadAsStringAsync();
         var switcherLink = WebUtility.HtmlDecode(
@@ -84,12 +66,11 @@ public class SearchPrnsLinksTests
         next.Should().Contain(expectedHeading);
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task ShowsNoBackLinkAndIgnoresAReturnUrl(bool showPrnsOnCdp)
+    [Test]
+    public async Task ShowsNoBackLinkAndIgnoresAReturnUrl()
     {
         const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";
-        SetUp(showPrnsOnCdp);
+        SetUp(showPrnsOnCdp: false);
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync($"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}");
@@ -101,11 +82,10 @@ public class SearchPrnsLinksTests
         content.Should().NotContain($"href=\"{returnUrl}\"");
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task WithNoPrnsOrPerns_ShowsNoBackLink(bool showPrnsOnCdp)
+    [Test]
+    public async Task WithNoPrnsOrPerns_ShowsNoBackLink()
     {
-        SetUp(showPrnsOnCdp, WebApiOptions.PrnSearchDataType.None);
+        SetUp(showPrnsOnCdp: false, WebApiOptions.PrnSearchDataType.None);
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync(SearchPath);
