@@ -72,11 +72,11 @@ public class ComplianceCertificateTests
         content.Should().NotContain(Text(language, "Your statement of compliance record for 2025", "Eich cofnod o’r datganiad cydymffurfio ar gyfer 2025"));
     }
 
-    [TestCase(Language.English, "")]
-    [TestCase(Language.Welsh, "&lang=cy")]
-    public async Task Get_WhenLoggedInAsComplianceScheme_RedirectsToTheCdpRecordFor2025(string language, string languageQuery)
+    [TestCase(Language.English)]
+    [TestCase(Language.Welsh)]
+    public async Task Get_WhenLoggedInAsComplianceScheme_ShowsStatementWording(string language)
     {
-        SetUp(showMultiYearObligations: true, redirectToCdp: true);
+        SetUp(showMultiYearObligations: true);
         await Context.Client.AuthenticateDefaultUser();
 
         var sessionStore = Context.GetSessionStore();
@@ -85,10 +85,15 @@ public class ComplianceCertificateTests
 
         var response = await Context.Client.GetAsync(Path);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.ToString().Should()
-            .MatchRegex("^https://understanding-obligations/cso/[0-9a-f-]{36}/obligations/compliance-record")
-            .And.EndWith($"?year=2025{languageQuery}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var content = await response.Content.ReadAsStringAsync();
+        var statementHeading = Text(language, "Your statement of compliance record for 2025", "Eich cofnod o’r datganiad cydymffurfio ar gyfer 2025");
+        content.Should().Contain($"<title>{statementHeading}");
+        content.Should().Contain(statementHeading);
+        content.Should().Contain(Text(language, "We can only show statement of compliance records for statements that were processed by the ‘Report packaging data’ service.", "Dim ond ar gyfer datganiadau a broseswyd gan y gwasanaeth 'Rhoi gwybod am ddata pecynwaith' y gallwn ni ddangos cofnodion o’r datganiad cydymffurfio."));
+        content.Should().Contain(Text(language, "We cannot show statements of compliance for 2025, because they were processed outside the service.", "Allwn ni ddim dangos datganiadau cydymffurfio ar gyfer 2025, am eu bod nhw wedi’u prosesu y tu allan i'r gwasanaeth."));
+        content.Should().NotContain(Text(language, "Your certificate of compliance record for 2025", "Eich cofnod o’r dystysgrif cydymffurfio ar gyfer 2025"));
     }
 
     [TestCase(null, "Environment Agency", "packagingproducers@environment-agency.gov.uk", false)]
@@ -166,9 +171,8 @@ public class ComplianceCertificateTests
     private static string Text(string language, string english, string welsh) =>
         language == Language.Welsh ? welsh : english;
 
-    private void SetUp(bool showMultiYearObligations, bool redirectToCdp = false)
+    private void SetUp(bool showMultiYearObligations)
     {
-        Context.RedirectToCdp = redirectToCdp;
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>

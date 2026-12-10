@@ -3,7 +3,6 @@ namespace FrontendSchemeRegistration.UI.Component.UnitTests.Infrastructure;
 using System.Globalization;
 using Controllers.FrontendSchemeRegistration;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Session;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,11 +16,6 @@ public class ComponentTestContext : IDisposable
     private TestServer _server;
     
     public ComponentTestClient Client { get; private set; }
-
-    /// <summary>
-    ///     Set to false before <see cref="SetUp" /> to render the packaging pages that otherwise redirect to CDP.
-    /// </summary>
-    public bool RedirectToCdp { get; set; } = true;
 
     public void SetUp(
         bool overrideSession = false, 
@@ -37,8 +31,6 @@ public class ComponentTestContext : IDisposable
         {
             if (overrideSession)
                 services.AddSingleton<ISessionStore, SessionStore>();
-            if (!RedirectToCdp)
-                services.Configure<MvcOptions>(options => options.Conventions.Add(new WithoutCdpRedirect()));
         };
         if (additionalConfig is not null)
             factory.AdditionalConfig = additionalConfig;

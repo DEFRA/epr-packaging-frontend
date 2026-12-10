@@ -5,7 +5,6 @@ using Controllers.FrontendSchemeRegistration;
 using FrontendSchemeRegistration.Application.Options;
 using FrontendSchemeRegistration.MockServer.WebApi;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -22,11 +21,6 @@ public abstract class TestBase
     private WebApplicationFactory<FrontendSchemeRegistrationController> _factory = null!;
     protected HttpClient Client { get; private set; } = null!;
 
-    /// <summary>
-    /// Override with false to render the packaging pages that otherwise redirect to CDP.
-    /// </summary>
-    protected virtual bool RedirectToCdp => true;
-
     [SetUp]
     public async Task InitializeAsync()
     {
@@ -34,7 +28,7 @@ public abstract class TestBase
         _mockApiServer.WithWebApi();
         _mockApiServer.WithAccounts();
 
-        _factory = new IntegrationTestFactory(_mockApiServer.Url!, RedirectToCdp);
+        _factory = new IntegrationTestFactory(_mockApiServer.Url!);
 
         Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -76,7 +70,7 @@ public abstract class TestBase
             _mockApiServer.WithAccounts(webApiOptions);
         }
 
-        _factory = new IntegrationTestFactory(_mockApiServer.Url!, RedirectToCdp, additionalConfig);
+        _factory = new IntegrationTestFactory(_mockApiServer.Url!, additionalConfig);
 
         Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -127,10 +121,7 @@ public abstract class TestBase
         await Client.PostAsync("/services/account-details", formData);
     }
 
-    private sealed class IntegrationTestFactory(
-        string mockServerUrl,
-        bool redirectToCdp,
-        Dictionary<string, string?>? additionalConfig = null)
+    private sealed class IntegrationTestFactory(string mockServerUrl, Dictionary<string, string?>? additionalConfig = null)
         : WebApplicationFactory<FrontendSchemeRegistrationController>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -159,10 +150,6 @@ public abstract class TestBase
             builder.ConfigureTestServices(services =>
             {
                 services.PostConfigure<CookieOptions>(options => options.JsEnabledCookieName = string.Empty);
-                if (!redirectToCdp)
-                {
-                    services.Configure<MvcOptions>(options => options.Conventions.Add(new WithoutCdpRedirect()));
-                }
             });
         }
     }

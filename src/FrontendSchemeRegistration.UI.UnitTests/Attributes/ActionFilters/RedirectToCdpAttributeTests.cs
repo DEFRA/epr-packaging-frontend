@@ -19,7 +19,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
+using Microsoft.FeatureManagement;
 using Moq;
 using UI.Attributes.ActionFilters;
 using UI.Sessions;
@@ -34,6 +34,7 @@ public class RedirectToCdpAttributeTests
     private FrontendSchemeRegistrationSession _session = null!;
     private Organisation _organisation = null!;
     private Mock<IComplianceSchemeService> _complianceSchemeService = null!;
+    private Mock<IFeatureManager> _featureManager = null!;
     private CultureInfo _originalUiCulture = null!;
 
     [SetUp]
@@ -41,6 +42,8 @@ public class RedirectToCdpAttributeTests
     {
         _originalUiCulture = CultureInfo.CurrentUICulture;
         _next = new Mock<ActionExecutionDelegate>();
+        _featureManager = new Mock<IFeatureManager>();
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)).ReturnsAsync(true);
         _complianceSchemeService = new Mock<IComplianceSchemeService>();
         _sessionManager = new Mock<ISessionManager<FrontendSchemeRegistrationSession>>();
         _session = new FrontendSchemeRegistrationSession();
@@ -88,8 +91,8 @@ public class RedirectToCdpAttributeTests
     [TestCase(CdpPage.PrnList, "?filterBy=awaiting-all&sortBy=nonsense&search=%20", null, null, "/prns")]
     [TestCase(CdpPage.Obligations, "?search=abc&sortBy=tonnage-asc&page=2", null, null, "/obligations")]
     [TestCase(CdpPage.PrnsCsv, "?year=2027", null, null, "/obligations/prns.csv?year=2027")]
-    [TestCase(CdpPage.PrnsCsv, "", null, null, "/obligations/prns.csv?year=2026")]
-    [TestCase(CdpPage.PrnsCsv, "?year=abc", null, null, "/obligations/prns.csv?year=2026")]
+    [TestCase(CdpPage.PrnsCsv, "", null, null, "/obligations/choose-year")]
+    [TestCase(CdpPage.PrnsCsv, "?year=abc", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.Prn, "", null, "11111111-1111-1111-1111-111111111111", "/prns/11111111-1111-1111-1111-111111111111")]
     public async Task Redirects_ToTheMatchingCdpPage_AndDropsQueryParametersCdpDoesNotRead(
         CdpPage page, string query, string? material, string? id, string expectedPath)
@@ -168,19 +171,47 @@ public class RedirectToCdpAttributeTests
     }
 
     [Test]
-    public async Task Redirects_ToTheFirstScheme_WhenAComplianceSchemeUserHasNotChosenOne()
+    public async Task Redirects_ToTheOnlyScheme_WhenAComplianceSchemeUserHasNotChosenOne()
     {
-        var firstSchemeId = Guid.NewGuid();
+        var schemeId = Guid.NewGuid();
         _organisation.OrganisationRole = OrganisationRoles.ComplianceScheme;
         _complianceSchemeService.Setup(x => x.GetOperatorComplianceSchemes(OrganisationId))
-            .ReturnsAsync([new ComplianceSchemeDto { Id = firstSchemeId }, new ComplianceSchemeDto { Id = Guid.NewGuid() }]);
+            .ReturnsAsync([new ComplianceSchemeDto { Id = schemeId }]);
         var context = CreateContext("?year=2027");
 
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/cso/{firstSchemeId}/obligations?year=2027");
+            .Should().Be($"{BaseAddress}/cso/{schemeId}/obligations?year=2027");
         _session.RegistrationSession.SelectedComplianceScheme.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Redirects_ToAccountHome_WhenAComplianceSchemeUserHasSeveralSchemesAndHasNotChosenOne()
+    {
+        _organisation.OrganisationRole = OrganisationRoles.ComplianceScheme;
+        _complianceSchemeService.Setup(x => x.GetOperatorComplianceSchemes(OrganisationId))
+            .ReturnsAsync([new ComplianceSchemeDto { Id = Guid.NewGuid() }, new ComplianceSchemeDto { Id = Guid.NewGuid() }]);
+        var context = CreateContext("?year=2027");
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        var redirect = context.Result.Should().BeOfType<RedirectToActionResult>().Subject;
+        redirect.ControllerName.Should().Be("ComplianceSchemeLanding");
+        redirect.ActionName.Should().Be("Get");
+        _next.Verify(next => next(), Times.Never);
+    }
+
+    [Test]
+    public async Task CallsNext_WhenTheRedirectIsSwitchedOff()
+    {
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)).ReturnsAsync(false);
+        var context = CreateContext("?year=2027");
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
     }
 
     [Test]
@@ -224,9 +255,8 @@ public class RedirectToCdpAttributeTests
         page,
         _sessionManager.Object,
         _complianceSchemeService.Object,
-        Options.Create(new CsocOptions { WasteObligationsBaseAddress = BaseAddress }),
-        // January still belongs to the previous compliance year.
-        new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero)));
+        _featureManager.Object,
+        Options.Create(new CsocOptions { WasteObligationsBaseAddress = BaseAddress }));
 
     private ActionExecutingContext CreateContext(string query = "", string? material = null, string? id = null)
     {

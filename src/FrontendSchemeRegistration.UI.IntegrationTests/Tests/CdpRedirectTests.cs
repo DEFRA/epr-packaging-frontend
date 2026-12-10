@@ -18,6 +18,7 @@ public class CdpRedirectTests(string organisationRole) : TestBase
         await ReconfigureAsync(
             new Dictionary<string, string?>
             {
+                ["FeatureManagement:RedirectPrnPagesToCdp"] = "true",
                 ["FeatureManagement:ShowPrnsOnCdp"] = "true",
                 ["FeatureManagement:ShowMultiYearObligations"] = "true",
                 ["Csoc:WasteObligationsBaseAddress"] = CdpBaseAddress
@@ -34,7 +35,7 @@ public class CdpRedirectTests(string organisationRole) : TestBase
     [TestCase("view-awaiting-acceptance?search=abc&sortBy=tonnage-asc&filterBy=awaiting-plastic&page=2", "/prns?search=abc&sort=TonnageAscending&material=Plastic&page=2")]
     [TestCase("view-awaiting-acceptance-alt?sortBy=date-issued-asc&filterBy=awaiting-steel&page=2", "/prns?sort=IssuedAtAscending&material=Steel&page=2")]
     [TestCase("view-awaiting-acceptance-alt", "/prns")]
-    [TestCase("download-prns-csv", "/obligations/prns.csv?year=2026")]
+    [TestCase("download-prns-csv", "/obligations/choose-year")]
     [TestCase("download-prns-csv?year=2027", "/obligations/prns.csv?year=2027")]
     [TestCase("confirm-accept-prn", "/prns")]
     [TestCase("confirm-reject-prn", "/prns")]

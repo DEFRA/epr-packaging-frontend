@@ -5,9 +5,11 @@ using System.Security.Claims;
 using EPR.Common.Authorization.Models;
 using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
-using FrontendSchemeRegistration.Application.Extensions;
 using FrontendSchemeRegistration.Application.Options;
 using FrontendSchemeRegistration.Application.Services.Interfaces;
+using FrontendSchemeRegistration.UI.Constants;
+using FrontendSchemeRegistration.UI.Controllers;
+using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
 using FrontendSchemeRegistration.UI.Extensions;
 using FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.UI.Sessions;
@@ -15,10 +17,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 
 /// <summary>
-///     Redirects a page load of an Azure obligations or PRN page to the matching page on the Waste Obligations service,
-///     so that an old link opens the current page. Runs before the filters that change the
+///     Redirects a page load of an Azure obligations or PRN page to the matching page on the Waste Obligations service
+///     when the redirect is switched on, so that an old link opens the current page. Runs before the filters that change the
 ///     session, so that nothing is accepted, rejected or selected on the way.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
@@ -35,24 +38,25 @@ public class RedirectToCdpFilter(
     CdpPage page,
     ISessionManager<FrontendSchemeRegistrationSession> sessionManager,
     IComplianceSchemeService complianceSchemeService,
-    IOptions<CsocOptions> csocOptions,
-    TimeProvider timeProvider) : IAsyncActionFilter
+    IFeatureManager featureManager,
+    IOptions<CsocOptions> csocOptions) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var url = await GetCdpUrlAsync(context);
-        if (url is null)
+        var redirect = await GetRedirectAsync(context);
+        if (redirect is null)
         {
             await next();
             return;
         }
 
-        context.Result = new RedirectResult(url);
+        context.Result = redirect;
     }
 
-    private async Task<string?> GetCdpUrlAsync(ActionExecutingContext context)
+    private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)
     {
-        if (!HttpMethods.IsGet(context.HttpContext.Request.Method))
+        if (!HttpMethods.IsGet(context.HttpContext.Request.Method) ||
+            !await featureManager.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp))
         {
             return null;
         }
@@ -72,11 +76,26 @@ public class RedirectToCdpFilter(
         var registrationSession = session?.RegistrationSession;
         if (organisation.IsComplianceScheme() && registrationSession?.SelectedComplianceScheme is null)
         {
-            registrationSession = await GetDefaultSchemeAsync(organisation);
-            if (registrationSession is null)
+            var schemes = organisation.Id.HasValue
+                ? (await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value))?.ToList()
+                : null;
+            if (schemes is null || schemes.Count == 0)
             {
                 return null;
             }
+
+            // With several schemes there is no telling which one the address is for, so the user chooses on their
+            // account home.
+            if (schemes.Count > 1)
+            {
+                return new RedirectToActionResult(
+                    nameof(ComplianceSchemeLandingController.Get),
+                    nameof(ComplianceSchemeLandingController).RemoveControllerFromName(),
+                    null);
+            }
+
+            // Their only scheme. It is not saved to the session.
+            registrationSession = new RegistrationSession { SelectedComplianceScheme = schemes[0] };
         }
 
         var routeValues = context.RouteData.Values;
@@ -88,34 +107,18 @@ public class RedirectToCdpFilter(
             ? requestedYear
             : null;
 
-        // The CDP download is for one year and fails without it.
-        if (page == CdpPage.PrnsCsv)
-        {
-            year ??= timeProvider.GetUtcNow().GetComplianceYear();
-        }
+        // The CDP download is for one year and fails without it, so the user chooses one.
+        var target = page == CdpPage.PrnsCsv && year is null ? CdpPage.ChooseYear : page;
 
-        return CsocHelper.GetCdpPageUrl(
+        var url = CsocHelper.GetCdpPageUrl(
             csocOptions.Value.WasteObligationsBaseAddress,
             organisation,
             registrationSession,
-            page,
+            target,
             year,
             routeValues["material"]?.ToString(),
             routeValues["id"]?.ToString(),
-            page == CdpPage.PrnList ? CdpPrnListQuery.From(context.HttpContext.Request.Query) : null);
-    }
-
-    // A compliance scheme's address needs a scheme. Before the user has chosen one, use the one their account home
-    // starts on. It is not saved to the session.
-    private async Task<RegistrationSession?> GetDefaultSchemeAsync(Organisation organisation)
-    {
-        if (!organisation.Id.HasValue)
-        {
-            return null;
-        }
-
-        var schemes = await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value);
-        var scheme = schemes?.FirstOrDefault();
-        return scheme is null ? null : new RegistrationSession { SelectedComplianceScheme = scheme };
+            target == CdpPage.PrnList ? CdpPrnListQuery.From(context.HttpContext.Request.Query) : null);
+        return url is null ? null : new RedirectResult(url);
     }
 }

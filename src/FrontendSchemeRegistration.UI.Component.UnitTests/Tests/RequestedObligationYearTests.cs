@@ -17,7 +17,7 @@ public class RequestedObligationYearTests
     private const string PrnId = "00000000-0000-0000-0000-000000000001";
     private const string AcceptedPrnId = "00000000-0000-0000-0000-000000000005";
 
-    private ComponentTestContext Context { get; } = new() { RedirectToCdp = false };
+    private ComponentTestContext Context { get; } = new();
 
     public static IEnumerable<string> RedirectingPages()
     {

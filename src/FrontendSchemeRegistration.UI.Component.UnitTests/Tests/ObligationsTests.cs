@@ -16,7 +16,7 @@ using Sessions;
 
 public class ObligationsTests
 {
-    private ComponentTestContext Context { get; } = new() { RedirectToCdp = false };
+    private ComponentTestContext Context { get; } = new();
     private Dictionary<string, Action<SessionStore>> Session { get; } = new();
 
     [SetUp]

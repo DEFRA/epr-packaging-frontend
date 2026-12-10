@@ -32,7 +32,7 @@ public class CdpRedirectTests
     [TestCase("view-awaiting-acceptance-alt", "/prns")]
     [TestCase("confirm-accept-bulk", "/prns")]
     [TestCase("download-prns-csv?year=2027", "/obligations/prns.csv?year=2027")]
-    [TestCase("download-prns-csv", "/obligations/prns.csv?year=2026")]
+    [TestCase("download-prns-csv", "/obligations/choose-year")]
     public async Task OnAFirstVisitFromABookmark_RedirectsToTheMatchingCdpPage(string azurePage, string cdpPage)
     {
         SetUp();
@@ -81,7 +81,7 @@ public class CdpRedirectTests
     }
 
     [Test]
-    public async Task ForAComplianceSchemeWithNoSchemeChosen_RedirectsToTheirFirstSchemesPage()
+    public async Task ForAComplianceSchemeWithNoSchemeChosen_RedirectsToTheirOnlySchemesPage()
     {
         SetUp(OrganisationRoles.ComplianceScheme);
         await Context.Client.AuthenticateDefaultUser();
@@ -93,18 +93,30 @@ public class CdpRedirectTests
             .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations?year=2027");
     }
 
+    [Test]
+    public async Task WithTheRedirectSwitchedOff_DoesNotSendTheUserToCdp()
+    {
+        SetUp(redirect: false);
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.ChooseYear}");
+
+        (response.Headers.Location?.ToString() ?? string.Empty).Should().NotStartWith("https://understanding-obligations");
+    }
+
     [TearDown]
     public void TearDown()
     {
         Context.Dispose();
     }
 
-    private void SetUp(string organisationRole = OrganisationRoles.Producer)
+    private void SetUp(string organisationRole = OrganisationRoles.Producer, bool redirect = true)
     {
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
+                { "FeatureManagement:RedirectPrnPagesToCdp", redirect ? "true" : "false" },
                 { "FeatureManagement:ShowPrn", "true" },
                 { "FeatureManagement:ShowMultiYearObligations", "true" },
                 { "FeatureManagement:ShowPrnsOnCdp", "true" }
