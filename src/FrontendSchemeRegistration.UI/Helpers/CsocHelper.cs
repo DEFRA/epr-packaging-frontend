@@ -223,7 +223,7 @@ public static class CsocHelper
             CdpPage.ChooseYear => ("/obligations/choose-year", null),
             CdpPage.ComplianceRecord => ("/obligations/compliance-record", ObligationYearOptions.CsocUnavailablePastYear),
             CdpPage.PrnList => ("/prns", year),
-            CdpPage.Prn => ($"/prns/{Uri.EscapeDataString(id ?? string.Empty)}", null),
+            CdpPage.Prn => ($"/prns/{Uri.EscapeDataString(id ?? string.Empty)}", year),
             CdpPage.PrnsCsv => ("/obligations/prns.csv", year),
             _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
         };

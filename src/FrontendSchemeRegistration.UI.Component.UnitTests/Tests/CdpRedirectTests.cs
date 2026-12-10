@@ -5,6 +5,7 @@ using System.Text.Json;
 using Application.DTOs.ComplianceScheme;
 using Application.Constants;
 using Application.Enums;
+using EPR.Common.Authorization.Models;
 using Extensions;
 using FluentAssertions;
 using Infrastructure;
@@ -94,14 +95,25 @@ public class CdpRedirectTests
     }
 
     [Test]
-    public async Task WithTheRedirectSwitchedOff_DoesNotSendTheUserToCdp()
+    public async Task WithTheRedirectSwitchedOff_ShowsTheAzurePage()
     {
         SetUp(redirect: false);
         await Context.Client.AuthenticateDefaultUser();
+        Context.GetSessionStore().Session.Set(
+            nameof(FrontendSchemeRegistrationSession),
+            JsonSerializer.SerializeToUtf8Bytes(new FrontendSchemeRegistrationSession
+            {
+                UserData = new UserData
+                {
+                    ServiceRole = ServiceRoleConstants.Approved,
+                    Organisations = [new Organisation { Id = Guid.NewGuid(), OrganisationRole = OrganisationRoles.Producer }]
+                }
+            }));
 
         var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.ChooseYear}");
 
-        (response.Headers.Location?.ToString() ?? string.Empty).Should().NotStartWith("https://understanding-obligations");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("name=\"SelectedYear\"");
     }
 
     [TearDown]

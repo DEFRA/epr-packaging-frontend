@@ -119,8 +119,9 @@ public class RedirectToCdpFilter(
         RegistrationSession? registrationSession)
     {
         var routeValues = context.RouteData.Values;
+        // The last value when the year is repeated, as the Azure pages read it.
         int? year = int.TryParse(
-            context.HttpContext.Request.Query["year"],
+            context.HttpContext.Request.Query["year"].LastOrDefault(),
             NumberStyles.None,
             CultureInfo.InvariantCulture,
             out var requestedYear)

@@ -268,7 +268,10 @@ public class PrnsObligationController : Controller
             return RedirectToComplianceCertificate();
         }
 
-        return RedirectToAction(nameof(ObligationsHome));
+        // The redirect to CDP only sees the address, so the chosen year has to be on it.
+        return await _featureManager.IsEnabledAsync(FeatureFlags.RedirectPrnPagesToCdp)
+            ? RedirectToAction(nameof(ObligationsHome), new { year = model.SelectedYear.Value })
+            : RedirectToAction(nameof(ObligationsHome));
     }
 
     /// <summary>
