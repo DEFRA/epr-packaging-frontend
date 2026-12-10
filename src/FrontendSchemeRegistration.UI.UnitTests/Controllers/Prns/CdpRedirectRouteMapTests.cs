@@ -49,7 +49,8 @@ public class CdpRedirectRouteMapTests
     {
         var actual = GetActions().ToDictionary(
             x => x.Route,
-            x => x.Action.GetCustomAttributes<RedirectToCdpAttribute>().Select(a => (CdpPage)a.Arguments![0]).SingleOrDefault());
+            // Nullable, so that an action with no redirect doesn't read as the first CdpPage value.
+            x => x.Action.GetCustomAttributes<RedirectToCdpAttribute>().Select(a => (CdpPage?)(CdpPage)a.Arguments![0]).SingleOrDefault());
 
         actual.Keys.Should().BeEquivalentTo(ExpectedGetRoutes.Keys);
         foreach (var (route, page) in ExpectedGetRoutes)
