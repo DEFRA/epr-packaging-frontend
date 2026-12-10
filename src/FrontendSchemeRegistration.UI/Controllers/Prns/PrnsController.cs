@@ -46,6 +46,7 @@ public class PrnsController : Controller
     }
 
 	[HttpGet]
+	[RedirectToCdp(CdpPage.PrnList)]
 	[Route(PagePaths.Prns.Search)]
 	[RequestedObligationYear]
 	public async Task<IActionResult> SearchPrns([FromQuery] SearchPrnsViewModel request)
@@ -91,6 +92,7 @@ public class PrnsController : Controller
     // Select single or multiple Prns to accept or reject. Step 1 of 5 choose PRN(s) from list
     [HttpGet]
     [HttpPost]
+    [RedirectToCdp(CdpPage.PrnList)]
     [Route(PagePaths.Prns.ShowAwaitingAcceptance)]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
@@ -140,6 +142,7 @@ public class PrnsController : Controller
 
     // Accept or reject single Prn. Step 2 of 5 for single PRN not multiple PRNS, show details of PRN
     [HttpGet]
+    [RedirectToCdp(CdpPage.Prn)]
     [Route(PagePaths.Prns.ShowSelected + "/{id:guid}")]
     [RequestedObligationYear]
     public async Task<IActionResult> SelectSinglePrn(Guid id)
@@ -162,6 +165,7 @@ public class PrnsController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.Prn)]
     [Route(PagePaths.Prns.DownloadSelectedPRNPdf + "/{id:guid}")]
     public async Task<IActionResult> DownloadPrn(Guid id)
     {
@@ -170,6 +174,7 @@ public class PrnsController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.PrnsCsv)]
     [Route(PagePaths.Prns.DownloadAllPRNsAndPERNs)]
     public async Task<IActionResult> DownloadPrnsToCsv(int? year = null)
     {

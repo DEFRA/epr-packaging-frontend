@@ -27,7 +27,7 @@ public class DecemberWasteFlashWindowTests
     private const string ChooseAcceptanceYearPath = $"/report-data/choose-acceptance-year/{FlashPrnId}";
     private const string AcceptSinglePath = $"/report-data/accept-prn/{FlashPrnId}";
 
-    private ComponentTestContext Context { get; } = new();
+    private ComponentTestContext Context { get; } = new() { RedirectToCdp = false };
 
     [TearDown]
     public void TearDown() => Context.Dispose();

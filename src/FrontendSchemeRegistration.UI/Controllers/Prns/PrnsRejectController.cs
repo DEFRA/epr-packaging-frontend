@@ -1,5 +1,6 @@
 ﻿using FrontendSchemeRegistration.Application.Constants;
 using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
+using FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
 using FrontendSchemeRegistration.UI.Services.Interfaces;
@@ -24,6 +25,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Reject single Prn. Step 3 of 5, are you sure?
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.AskToReject + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> RejectSinglePrn(Guid id)
@@ -35,6 +37,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.ConfirmReject)]
         [RequestedObligationYear]
         public async Task<ActionResult> ConfirmRejectSinglePrnPassThrough()
@@ -54,6 +57,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Reject single Prn. Step 5 of 5 show updated PRN details following rejection
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.Rejected + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> RejectedPrn(Guid id)
@@ -69,6 +73,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         }
 
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.DownloadRejectedPRNPdf + "/{id:guid}")]
         public async Task<IActionResult> DownloadPrn(Guid id)
         {

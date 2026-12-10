@@ -1,0 +1,249 @@
+namespace FrontendSchemeRegistration.UI.UnitTests.Attributes.ActionFilters;
+
+using System.Globalization;
+using System.Security.Claims;
+using System.Text.Json;
+using EPR.Common.Authorization.Models;
+using EPR.Common.Authorization.Sessions;
+using FluentAssertions;
+using FrontendSchemeRegistration.Application.Constants;
+using FrontendSchemeRegistration.Application.DTOs.ComplianceScheme;
+using FrontendSchemeRegistration.Application.Services.Interfaces;
+using FrontendSchemeRegistration.Application.Options;
+using FrontendSchemeRegistration.UI.Constants;
+using FrontendSchemeRegistration.UI.Helpers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using Moq;
+using UI.Attributes.ActionFilters;
+using UI.Sessions;
+
+[TestFixture]
+public class RedirectToCdpAttributeTests
+{
+    private const string BaseAddress = "https://obligations.example";
+    private static readonly Guid OrganisationId = Guid.NewGuid();
+    private Mock<ActionExecutionDelegate> _next = null!;
+    private Mock<ISessionManager<FrontendSchemeRegistrationSession>> _sessionManager = null!;
+    private FrontendSchemeRegistrationSession _session = null!;
+    private Organisation _organisation = null!;
+    private Mock<IComplianceSchemeService> _complianceSchemeService = null!;
+    private CultureInfo _originalUiCulture = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _originalUiCulture = CultureInfo.CurrentUICulture;
+        _next = new Mock<ActionExecutionDelegate>();
+        _complianceSchemeService = new Mock<IComplianceSchemeService>();
+        _sessionManager = new Mock<ISessionManager<FrontendSchemeRegistrationSession>>();
+        _session = new FrontendSchemeRegistrationSession();
+        _organisation = new Organisation { Id = OrganisationId, OrganisationRole = OrganisationRoles.Producer };
+        _sessionManager.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(_session);
+    }
+
+    [TearDown]
+    public void TearDown() => CultureInfo.CurrentUICulture = _originalUiCulture;
+
+    [Test]
+    public void Attribute_RunsBeforeTheActionFiltersThatChangeSession()
+    {
+        var attribute = new RedirectToCdpAttribute(CdpPage.Obligations);
+
+        attribute.ImplementationType.Should().Be(typeof(RedirectToCdpFilter));
+        attribute.Order.Should().BeLessThan(new RequestedObligationYearAttribute().Order);
+    }
+
+    [TestCase(CdpPage.Obligations, "?year=2027", null, null, "/obligations?year=2027")]
+    [TestCase(CdpPage.ChooseYear, "?year=2027&page=3", null, null, "/obligations/choose-year")]
+    [TestCase(CdpPage.ObligationsPerMaterial, "?year=2027", "plastic", null, "/obligations/plastic?year=2027")]
+    [TestCase(CdpPage.ComplianceRecord, "", null, null, "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.PrnList, "?page=2&source=button", null, null, "/prns?page=2")]
+    [TestCase(CdpPage.PrnList, "?page=0", null, null, "/prns")]
+    [TestCase(CdpPage.PrnList, "?page=-1", null, null, "/prns")]
+    [TestCase(CdpPage.PrnList, "?page=abc", null, null, "/prns")]
+    [TestCase(CdpPage.PrnList, "?search=PRN%20123", null, null, "/prns?search=PRN%20123")]
+    [TestCase(CdpPage.PrnList, "?sortBy=date-issued-desc", null, null, "/prns?sort=IssuedAtDescending")]
+    [TestCase(CdpPage.PrnList, "?sortBy=date-issued-asc", null, null, "/prns?sort=IssuedAtAscending")]
+    [TestCase(CdpPage.PrnList, "?sortBy=material-asc", null, null, "/prns?sort=MaterialAscending")]
+    [TestCase(CdpPage.PrnList, "?sortBy=material-desc", null, null, "/prns?sort=MaterialDescending")]
+    [TestCase(CdpPage.PrnList, "?sortBy=tonnage-desc", null, null, "/prns?sort=TonnageDescending")]
+    [TestCase(CdpPage.PrnList, "?sortBy=tonnage-asc", null, null, "/prns?sort=TonnageAscending")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-aluminium", null, null, "/prns?material=Aluminium")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-glassother", null, null, "/prns?material=Glass")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-glassremelt", null, null, "/prns?material=GlassRemelt")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-paperfiber", null, null, "/prns?material=Paper")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-plastic", null, null, "/prns?material=Plastic")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-steel", null, null, "/prns?material=Steel")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-wood", null, null, "/prns?material=Wood")]
+    [TestCase(CdpPage.PrnList, "?year=2027&search=abc&sortBy=tonnage-asc&filterBy=awaiting-wood&page=3", null, null, "/prns?year=2027&search=abc&sort=TonnageAscending&material=Wood&page=3")]
+    // The CDP list has no status filter, nor these sorts.
+    [TestCase(CdpPage.PrnList, "?filterBy=accepted-all&sortBy=december-waste-desc", null, null, "/prns")]
+    [TestCase(CdpPage.PrnList, "?filterBy=awaiting-all&sortBy=nonsense&search=%20", null, null, "/prns")]
+    [TestCase(CdpPage.Obligations, "?search=abc&sortBy=tonnage-asc&page=2", null, null, "/obligations")]
+    [TestCase(CdpPage.PrnsCsv, "?year=2027", null, null, "/obligations/prns.csv?year=2027")]
+    [TestCase(CdpPage.PrnsCsv, "", null, null, "/obligations/prns.csv?year=2026")]
+    [TestCase(CdpPage.PrnsCsv, "?year=abc", null, null, "/obligations/prns.csv?year=2026")]
+    [TestCase(CdpPage.Prn, "", null, "11111111-1111-1111-1111-111111111111", "/prns/11111111-1111-1111-1111-111111111111")]
+    public async Task Redirects_ToTheMatchingCdpPage_AndDropsQueryParametersCdpDoesNotRead(
+        CdpPage page, string query, string? material, string? id, string expectedPath)
+    {
+        var context = CreateContext(query, material, id);
+
+        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
+
+        var redirect = context.Result.Should().BeOfType<RedirectResult>().Subject;
+        redirect.Url.Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+        redirect.Permanent.Should().BeFalse();
+        _next.Verify(next => next(), Times.Never);
+    }
+
+    [Test]
+    public async Task Redirects_ToTheSchemePath_ForAComplianceSchemeAdministrator()
+    {
+        var schemeId = Guid.NewGuid();
+        _organisation.OrganisationRole = OrganisationRoles.ComplianceScheme;
+        _session.RegistrationSession.SelectedComplianceScheme = new() { Id = schemeId };
+        var context = CreateContext("?year=2027");
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/cso/{schemeId}/obligations?year=2027");
+    }
+
+    [Test]
+    public async Task Redirects_InWelsh_WhenTheUserChoseCymraeg()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("cy");
+        var context = CreateContext("?year=2027");
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027&lang=cy");
+    }
+
+    [TestCase("?year=abc")]
+    [TestCase("?year=1999999999999")]
+    public async Task Redirects_WithoutTheYear_WhenItIsNotANumber(string query)
+    {
+        var context = CreateContext(query);
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations");
+    }
+
+    [TestCase("POST")]
+    [TestCase("PUT")]
+    public async Task CallsNext_WhenTheRequestIsNotAPageLoad(string method)
+    {
+        var context = CreateContext("?year=2027");
+        context.HttpContext.Request.Method = method;
+
+        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
+    }
+
+    [Test]
+    public async Task Redirects_AProducer_WhenThereIsNoSessionYet()
+    {
+        _sessionManager.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync((FrontendSchemeRegistrationSession?)null);
+        var context = CreateContext();
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations");
+    }
+
+    [Test]
+    public async Task Redirects_ToTheFirstScheme_WhenAComplianceSchemeUserHasNotChosenOne()
+    {
+        var firstSchemeId = Guid.NewGuid();
+        _organisation.OrganisationRole = OrganisationRoles.ComplianceScheme;
+        _complianceSchemeService.Setup(x => x.GetOperatorComplianceSchemes(OrganisationId))
+            .ReturnsAsync([new ComplianceSchemeDto { Id = firstSchemeId }, new ComplianceSchemeDto { Id = Guid.NewGuid() }]);
+        var context = CreateContext("?year=2027");
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/cso/{firstSchemeId}/obligations?year=2027");
+        _session.RegistrationSession.SelectedComplianceScheme.Should().BeNull();
+    }
+
+    [Test]
+    public async Task CallsNext_WhenAComplianceSchemeOperatorHasNoSchemes()
+    {
+        _organisation.OrganisationRole = OrganisationRoles.ComplianceScheme;
+        _complianceSchemeService.Setup(x => x.GetOperatorComplianceSchemes(OrganisationId)).ReturnsAsync([]);
+        var context = CreateContext();
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
+    }
+
+    [Test]
+    public async Task CallsNext_WhenTheUserHasNoUserData()
+    {
+        var context = CreateContext();
+        context.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
+    }
+
+    [Test]
+    public async Task CallsNext_WhenNoCdpUrlCanBeBuilt()
+    {
+        _organisation.OrganisationRole = null;
+        var context = CreateContext();
+
+        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
+    }
+
+    private RedirectToCdpFilter CreateFilter(CdpPage page) => new(
+        page,
+        _sessionManager.Object,
+        _complianceSchemeService.Object,
+        Options.Create(new CsocOptions { WasteObligationsBaseAddress = BaseAddress }),
+        // January still belongs to the previous compliance year.
+        new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero)));
+
+    private ActionExecutingContext CreateContext(string query = "", string? material = null, string? id = null)
+    {
+        var httpContext = new DefaultHttpContext { Session = Mock.Of<ISession>() };
+        httpContext.Request.Method = HttpMethods.Get;
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.UserData, JsonSerializer.Serialize(new UserData { Organisations = [_organisation] }))]));
+        httpContext.Request.QueryString = new QueryString(query);
+
+        var routeData = new RouteData();
+        if (material is not null) routeData.Values["material"] = material;
+        if (id is not null) routeData.Values["id"] = id;
+
+        return new ActionExecutingContext(
+            new ActionContext(httpContext, routeData, Mock.Of<ActionDescriptor>(), Mock.Of<ModelStateDictionary>()),
+            new List<IFilterMetadata>(),
+            new Dictionary<string, object?>(),
+            Mock.Of<Controller>());
+    }
+}

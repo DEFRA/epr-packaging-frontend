@@ -187,6 +187,61 @@ public static class CsocHelper
         return AppendLangQuery($"{normalizedBaseEndpoint}{path}");
     }
 
+    public static string? GetCdpPageUrl(
+        string? baseEndpoint,
+        Organisation organisation,
+        RegistrationSession? registrationSession,
+        CdpPage page,
+        int? year,
+        string? material,
+        string? id,
+        IReadOnlyDictionary<string, string?>? listQuery = null)
+    {
+        if (string.IsNullOrWhiteSpace(baseEndpoint) || !organisation.Id.HasValue)
+        {
+            return null;
+        }
+
+        string organisationPath;
+        if (organisation.IsComplianceScheme())
+        {
+            organisationPath = $"{CsoPathPrefix}/{GetSchemeId(organisation.Id.Value, registrationSession)}";
+        }
+        else if (organisation.IsDirectProducer())
+        {
+            organisationPath = $"{ProducerPathPrefix}/{organisation.Id.Value}";
+        }
+        else
+        {
+            return null;
+        }
+
+        var (pagePath, yearQuery) = page switch
+        {
+            CdpPage.Obligations => ("/obligations", year),
+            CdpPage.ObligationsPerMaterial => ($"/obligations/{Uri.EscapeDataString(material ?? string.Empty)}", year),
+            CdpPage.ChooseYear => ("/obligations/choose-year", null),
+            CdpPage.ComplianceRecord => ("/obligations/compliance-record", ObligationYearOptions.CsocUnavailablePastYear),
+            CdpPage.PrnList => ("/prns", year),
+            CdpPage.Prn => ($"/prns/{Uri.EscapeDataString(id ?? string.Empty)}", null),
+            CdpPage.PrnsCsv => ("/obligations/prns.csv", year),
+            _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
+        };
+
+        var url = $"{baseEndpoint.TrimEnd('/')}{organisationPath}{pagePath}";
+        if (yearQuery.HasValue)
+        {
+            url = QueryHelpers.AddQueryString(url, "year", yearQuery.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (listQuery is not null)
+        {
+            url = QueryHelpers.AddQueryString(url, listQuery);
+        }
+
+        return AppendLangQuery(url);
+    }
+
     private static string? GetWasteObligationsBaseAddress(
         string? baseEndpoint,
         Organisation organisation,

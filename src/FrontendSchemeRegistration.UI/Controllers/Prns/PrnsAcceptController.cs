@@ -1,6 +1,7 @@
 ﻿using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
 using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
+using FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
 using FrontendSchemeRegistration.UI.Services.Interfaces;
@@ -37,6 +38,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         // Note steps 1 and 2 are in the PrnsController
         // Choose obligation year for December Waste PRNs with a two-year choice
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.AskToChooseAcceptanceYear + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> ChooseAcceptanceYear(Guid id)
@@ -110,6 +112,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Accept single Prn. Step 3 of 5, are you sure?
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.AskToAccept + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptSinglePrn(Guid id)
@@ -142,6 +145,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.ConfirmAccept)]
         [RequestedObligationYear]
         public async Task<ActionResult> ConfirmAcceptSinglePrnPassThrough()
@@ -192,6 +196,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Accept single Prn. Step 5 of 5, show updated PRN details following acceptance
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.Accepted + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptedPrn(Guid id)
@@ -207,6 +212,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         }
 
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.DownloadAcceptedPRNPdf + "/{id:guid}")]
         public async Task<IActionResult> DownloadPrn(Guid id)
         {
@@ -217,6 +223,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         // Note step 1 is in the PrnsController
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.BeforeAskToAcceptMany)]
         [RequestedObligationYear]
         public async Task<ActionResult> AcceptMultiplePrnsPassThrough()
@@ -254,6 +261,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Accept multiple Prns. Step 3 of 5 display chosen PRNs with option to deselect
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.AskToAcceptMany + "/{id?}")]
         [RequestedObligationYear]
         public async Task<ActionResult> AcceptMultiplePrns(Guid id)
@@ -289,6 +297,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.ConfirmAcceptMany)]
         [RequestedObligationYear]
         public async Task<ActionResult> ConfirmAcceptMultiplePrnsPassThrough()
@@ -327,6 +336,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Accept multiple Prns. Step 5 of 5 display newly accepted PRN summary details
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.AcceptedMany)]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptedPrns()

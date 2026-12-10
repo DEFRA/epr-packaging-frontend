@@ -26,11 +26,6 @@ public class CsocTests
     [TestCase("/report-data/home-compliance-scheme", Language.Welsh, true, ServiceRoleConstants.Approved)]
     [TestCase("/report-data/home-compliance-scheme", Language.English, false, ServiceRoleConstants.Approved)]
     [TestCase("/report-data/home-compliance-scheme", Language.Welsh, false, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, true, ServiceRoleConstants.Delegated)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.Welsh, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, false, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.Welsh, false, ServiceRoleConstants.Approved)]
     public async Task WhenCsocEnabledOrDisabled_ShouldLocalizeAsExpected(string path, string language, bool csocEnabled, string serviceRole)
     {
         SetUp(csocEnabled, serviceRole: serviceRole);
@@ -52,7 +47,6 @@ public class CsocTests
     }
 
     [TestCase("/report-data/home-compliance-scheme")]
-    [TestCase("/report-data/manage-your-recycling-obligations")]
     public async Task WhenBasicUser_ShouldHidePrivilegedContent(string path)
     {
         SetUp(csocEnabled: true, serviceRole: ServiceRoleConstants.Basic);
@@ -72,105 +66,20 @@ public class CsocTests
             .UseParameters(path);
     }
 
-    [Test]
-    public async Task WhenNoObligationData_ShouldHideSubmissionTile()
+    [TestCase(ServiceRoleConstants.Approved)]
+    [TestCase(ServiceRoleConstants.Delegated)]
+    [TestCase(ServiceRoleConstants.Basic)]
+    public async Task ObligationsPage_RedirectsToCdp_ForEveryServiceRole(string serviceRole)
     {
-        SetUp(
-            csocEnabled: true,
-            obligationData: WebApiOptions.ObligationDataType.NoDataYet,
-            serviceRole: ServiceRoleConstants.Basic);
+        SetUp(csocEnabled: true, serviceRole: serviceRole);
         await Context.Client.AuthenticateDefaultUser();
-
-        var sessionStore = Context.GetSessionStore();
-        SetSession(sessionStore, ServiceRoleConstants.Basic);
+        SetSession(Context.GetSessionStore(), serviceRole);
 
         var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var content = await response.Content.ReadAsStringAsync();
-        await Verify(content, VerifyHtml.Extension, VerifyHtml.DefaultSettings)
-            .ScrubComplianceSchemeId()
-            .ScrubWasteObligationsUrls()
-            .ScrubCommonHtmlNodes();
-    }
-
-    [Test]
-    public async Task WhenDeclarationSubmitted_ShouldShowSubmittedTileHeading()
-    {
-        SetUp(
-            csocEnabled: true,
-            obligationData: WebApiOptions.ObligationDataType.Mixed,
-            complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Submitted);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var sessionStore = Context.GetSessionStore();
-        SetSession(sessionStore, ServiceRoleConstants.Approved);
-
-        var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain("View your certificate of compliance");
-    }
-
-    [Test]
-    public async Task WhenDeclarationSubmitted_BasicUser_ShouldShowViewLink()
-    {
-        SetUp(
-            csocEnabled: true,
-            obligationData: WebApiOptions.ObligationDataType.Mixed,
-            complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Submitted,
-            serviceRole: ServiceRoleConstants.Basic);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var sessionStore = Context.GetSessionStore();
-        SetSession(sessionStore, ServiceRoleConstants.Basic);
-
-        var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain("View your certificate of compliance");
-        content.Should().MatchRegex(
-            """<a class="govuk-link govuk-link--no-visited-state" href="[^"]+">View your certificate of compliance</a>""");
-    }
-
-    [Test]
-    public async Task WhenDeclarationCancelled_ShouldShowCancelledTileHeading()
-    {
-        SetUp(
-            csocEnabled: true,
-            obligationData: WebApiOptions.ObligationDataType.Mixed,
-            complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Cancelled);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var sessionStore = Context.GetSessionStore();
-        SetSession(sessionStore, ServiceRoleConstants.Approved);
-
-        var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain("Resubmit your certificate of compliance");
-    }
-
-    [Test]
-    public async Task WhenDeclarationStatusNotPresent_ShouldShowSubmitTileHeading()
-    {
-        SetUp(
-            csocEnabled: true,
-            obligationData: WebApiOptions.ObligationDataType.Mixed,
-            complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.None);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var sessionStore = Context.GetSessionStore();
-        SetSession(sessionStore, ServiceRoleConstants.Approved);
-
-        var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain("Submit your certificate of compliance");
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.ToString().Should()
+            .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations");
     }
 
     [TearDown]

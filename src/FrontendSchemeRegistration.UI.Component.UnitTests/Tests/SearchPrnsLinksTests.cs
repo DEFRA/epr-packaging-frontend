@@ -15,7 +15,7 @@ public class SearchPrnsLinksTests
     private const string AwaitingAcceptanceNoteId = "00000000-0000-0000-0000-000000000001";
     private const string AcceptedNoteId = "00000000-0000-0000-0000-000000000005";
 
-    private ComponentTestContext Context { get; } = new();
+    private ComponentTestContext Context { get; } = new() { RedirectToCdp = false };
 
     [Test]
     public async Task WhenShowPrnsOnCdpEnabled_NoteNumbersLinkToTheEprNextGenPrnPageForTheYear()

@@ -7,6 +7,9 @@ using FluentAssertions;
 [TestFixture]
 public class PrnMappingContractTests : TestBase
 {
+    // These check what the packaging pages show.
+    protected override bool RedirectToCdp => false;
+
     private const string FullyPopulatedPrnId = "00000000-0000-0000-0000-000000000007";
     private const string PernId              = "00000000-0000-0000-0000-000000000008";
     private const string CanceledPrnId       = "00000000-0000-0000-0000-000000000009";

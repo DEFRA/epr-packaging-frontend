@@ -62,6 +62,7 @@ public class PrnsObligationController : Controller
     private const string GlassOrNonGlassResource = "GlassOrNonGlassResource";
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.Obligations)]
     [Route(PagePaths.Prns.ObligationsHome)]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
@@ -135,6 +136,7 @@ public class PrnsObligationController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ObligationsPerMaterial)]
     [Route(PagePaths.Prns.ObligationPerMaterial + "/{material}")]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
@@ -219,6 +221,7 @@ public class PrnsObligationController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ChooseYear)]
     [Route(PagePaths.Prns.ChooseYear)]
     [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     [RequestedObligationYear]
@@ -277,6 +280,7 @@ public class PrnsObligationController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ComplianceRecord)]
     [Route(PagePaths.Prns.ComplianceCertificate)]
     [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     public async Task<IActionResult> ComplianceCertificate(ChooseYearViewModel model)
