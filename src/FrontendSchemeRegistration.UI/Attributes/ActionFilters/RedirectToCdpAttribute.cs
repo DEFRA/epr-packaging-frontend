@@ -5,6 +5,7 @@ using System.Security.Claims;
 using EPR.Common.Authorization.Models;
 using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
+using FrontendSchemeRegistration.Application.DTOs.ComplianceScheme;
 using FrontendSchemeRegistration.Application.Extensions;
 using FrontendSchemeRegistration.Application.Options;
 using FrontendSchemeRegistration.Application.Services.Interfaces;
@@ -77,13 +78,7 @@ public class RedirectToCdpFilter(
         var registrationSession = session?.RegistrationSession;
         if (organisation.IsComplianceScheme() && registrationSession?.SelectedComplianceScheme is null)
         {
-            var schemes = organisation.Id.HasValue
-                ? (await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value))?.ToList()
-                : null;
-            if (schemes is null || schemes.Count == 0)
-            {
-                return null;
-            }
+            var schemes = await GetSchemesAsync(organisation);
 
             // With several schemes there is no telling which one the address is for, so the user chooses on their
             // account home.
@@ -95,10 +90,34 @@ public class RedirectToCdpFilter(
                     null);
             }
 
+            if (schemes.Count == 0)
+            {
+                return null;
+            }
+
             // Their only scheme. It is not saved to the session.
             registrationSession = new RegistrationSession { SelectedComplianceScheme = schemes[0] };
         }
 
+        return GetCdpRedirect(context, organisation, registrationSession);
+    }
+
+    private async Task<List<ComplianceSchemeDto>> GetSchemesAsync(Organisation organisation)
+    {
+        if (!organisation.Id.HasValue)
+        {
+            return [];
+        }
+
+        var schemes = await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value);
+        return schemes?.ToList() ?? [];
+    }
+
+    private RedirectResult? GetCdpRedirect(
+        ActionExecutingContext context,
+        Organisation organisation,
+        RegistrationSession? registrationSession)
+    {
         var routeValues = context.RouteData.Values;
         int? year = int.TryParse(
             context.HttpContext.Request.Query["year"],
