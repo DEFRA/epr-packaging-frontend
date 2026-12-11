@@ -1,11 +1,16 @@
-﻿namespace FrontendSchemeRegistration.UI.Controllers.Cookies;
+﻿using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
+using FrontendSchemeRegistration.UI.Constants;
+
+namespace FrontendSchemeRegistration.UI.Controllers.Cookies;
 
 using Application.Constants;
 using Application.Options;
 using Application.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using ViewModels;
 
 [AllowAnonymous]
@@ -14,12 +19,15 @@ public class CookiesController : Controller
     private readonly ICookieService _cookieService;
     private readonly CookieOptions _eprCookieOptions;
     private readonly GoogleAnalyticsOptions _googleAnalyticsOptions;
+    private readonly IFeatureManager _featureManager;
 
     public CookiesController(
         ICookieService cookieService,
         IOptions<CookieOptions> eprCookieOptions,
-        IOptions<GoogleAnalyticsOptions> googleAnalyticsOptions)
+        IOptions<GoogleAnalyticsOptions> googleAnalyticsOptions,
+        IFeatureManager featureManager)
     {
+        _featureManager = featureManager;
         _cookieService = cookieService;
         _eprCookieOptions = eprCookieOptions.Value;
         _googleAnalyticsOptions = googleAnalyticsOptions.Value;
@@ -73,18 +81,25 @@ public class CookiesController : Controller
 
     [HttpPost]
     [Route(PagePaths.UpdateCookieAcceptance)]
-    public LocalRedirectResult UpdateAcceptance(string returnUrl, string cookies)
+    public async Task<LocalRedirectResult> UpdateAcceptance(string returnUrl, string cookies)
     {
         _cookieService.SetCookieAcceptance(cookies == CookieAcceptance.Accept, Request.Cookies, Response.Cookies);
         TempData[CookieAcceptance.CookieAcknowledgement] = cookies;
 
-        return LocalRedirect(returnUrl);
+        return await ReturnToAsync(returnUrl);
     }
 
     [HttpPost]
     [Route(PagePaths.AcknowledgeCookieAcceptance)]
-    public LocalRedirectResult AcknowledgeAcceptance(string returnUrl)
+    public async Task<LocalRedirectResult> AcknowledgeAcceptance(string returnUrl)
     {
-        return LocalRedirect(returnUrl);
+        return await ReturnToAsync(returnUrl);
     }
+
+    // The page the banner was on may redirect to CDP by now, which the page's content security policy blocks after a
+    // form post unless the address is marked.
+    private async Task<LocalRedirectResult> ReturnToAsync(string returnUrl) =>
+        LocalRedirect(await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
+            ? QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterSubmitQuery, bool.TrueString)
+            : returnUrl);
 }

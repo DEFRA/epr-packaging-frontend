@@ -13,10 +13,15 @@ using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
 using CookieOptions = FrontendSchemeRegistration.Application.Options.CookieOptions;
+using WebApiOptions = FrontendSchemeRegistration.MockServer.WebApi.WebApiOptions;
 
 public abstract class TestBase
 {
+    // Ahead of the default stubs, which may be registered after a test's own. A lower number wins.
+    private const int TestStubPriority = -1;
+
     private WireMockServer _mockApiServer = null!;
+    private List<Guid> _defaultStubs = [];
     private WebApplicationFactory<FrontendSchemeRegistrationController> _factory = null!;
     protected HttpClient Client { get; private set; } = null!;
 
@@ -24,8 +29,7 @@ public abstract class TestBase
     public async Task InitializeAsync()
     {
         _mockApiServer = WireMockServer.Start();
-        _mockApiServer.WithWebApi();
-        _mockApiServer.WithAccounts();
+        RegisterDefaultStubs();
 
         _factory = new IntegrationTestFactory(_mockApiServer.Url!);
 
@@ -50,18 +54,29 @@ public abstract class TestBase
 
     /// <summary>
     /// Rebuilds the host with additional/overriding configuration (e.g. a feature flag) and
-    /// re-authenticates. The WireMock server and any stubs already registered on it are kept.
+    /// re-authenticates. The WireMock server and any stubs a test has added to it are kept.
+    /// Giving <paramref name="webApiOptions"/> replaces the default stubs with ones built from those options.
+    /// Pass <paramref name="followRedirects"/> false to assert on a redirect rather than follow it.
     /// </summary>
-    protected async Task ReconfigureAsync(Dictionary<string, string?> additionalConfig)
+    protected async Task ReconfigureAsync(
+        Dictionary<string, string?> additionalConfig,
+        WebApiOptions? webApiOptions = null,
+        bool followRedirects = true)
     {
         Client.Dispose();
         _factory.Dispose();
+
+        if (webApiOptions is not null)
+        {
+            _defaultStubs.ForEach(id => _mockApiServer.DeleteMapping(id));
+            RegisterDefaultStubs(webApiOptions);
+        }
 
         _factory = new IntegrationTestFactory(_mockApiServer.Url!, additionalConfig);
 
         Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = followRedirects,
             HandleCookies = true,
             BaseAddress = new Uri("https://localhost")
         });
@@ -77,6 +92,7 @@ public abstract class TestBase
     {
         _mockApiServer
             .Given(Request.Create().UsingGet().WithPath($"/api/v1/prn/{externalId}"))
+            .AtPriority(TestStubPriority)
             .RespondWith(Response.Create()
                 .WithStatusCode(200)
                 .WithHeader("Content-Type", "application/json")
@@ -91,10 +107,19 @@ public abstract class TestBase
     {
         _mockApiServer
             .Given(Request.Create().UsingGet().WithPath("/api/v1/prn/organisation"))
+            .AtPriority(TestStubPriority)
             .RespondWith(Response.Create()
                 .WithStatusCode(200)
                 .WithHeader("Content-Type", "application/json")
                 .WithBodyAsJson(prns.ToArray()));
+    }
+
+    private void RegisterDefaultStubs(WebApiOptions? options = null)
+    {
+        var testStubs = _mockApiServer.Mappings.Select(mapping => mapping.Guid).ToHashSet();
+        _mockApiServer.WithWebApi(options);
+        _mockApiServer.WithAccounts(options);
+        _defaultStubs = _mockApiServer.Mappings.Select(mapping => mapping.Guid).Where(id => !testStubs.Contains(id)).ToList();
     }
 
     private async Task AuthenticateAsync()

@@ -104,13 +104,6 @@ public static class CsocHelper
         }
     }
 
-    public static string? GetAcceptRejectPrnsUrl(
-        string? baseEndpoint,
-        Organisation organisation,
-        int year,
-        RegistrationSession? registrationSession) =>
-        GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, $"/prns?year={year}");
-
     /// <summary>
     ///     The account home tile's link to EPR Next Gen Manage Obligations (its 'Choose a year' page) when
     ///     ShowPrnsOnCdp is on, or null to keep the packaging link.
@@ -185,6 +178,35 @@ public static class CsocHelper
         }
 
         return AppendLangQuery($"{normalizedBaseEndpoint}{path}");
+    }
+
+    public static string? GetCdpPageUrl(
+        string? baseEndpoint,
+        Organisation organisation,
+        RegistrationSession? registrationSession,
+        CdpPage page,
+        int? year,
+        string? material,
+        string? id)
+    {
+        var (pagePath, yearQuery) = page switch
+        {
+            CdpPage.Obligations => ("/obligations", year),
+            CdpPage.ObligationsPerMaterial => ($"/obligations/{Uri.EscapeDataString(material ?? string.Empty)}", year),
+            CdpPage.ChooseYear => ("/obligations/choose-year", null),
+            CdpPage.ComplianceRecord => ("/obligations/compliance-record", ObligationYearOptions.CsocUnavailablePastYear),
+            CdpPage.PrnList => ("/prns", year),
+            CdpPage.Prn => ($"/prns/{Uri.EscapeDataString(id ?? string.Empty)}", year),
+            CdpPage.PrnsCsv => ("/obligations/prns.csv", year),
+            _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
+        };
+
+        if (yearQuery.HasValue)
+        {
+            pagePath = QueryHelpers.AddQueryString(pagePath, "year", yearQuery.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, pagePath);
     }
 
     private static string? GetWasteObligationsBaseAddress(
