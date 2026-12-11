@@ -43,8 +43,12 @@ public class RedirectToCdpFilter(
     IComplianceSchemeService complianceSchemeService,
     IFeatureManager featureManager,
     IOptions<CsocOptions> csocOptions,
+    TimeProvider timeProvider,
     ILogger<RedirectToCdpFilter> logger) : IAsyncActionFilter
 {
+    // The latest year the CDP obligations pages accept.
+    private const int LatestCdpYear = 2100;
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var redirect = await GetRedirectAsync(context);
@@ -102,12 +106,15 @@ public class RedirectToCdpFilter(
             registrationSession = new RegistrationSession { SelectedComplianceScheme = schemes[0] };
         }
 
-        // The Azure obligations pages show the year saved in the session when the address has none.
-        var savedYear = await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)
-            ? session?.PrnSession?.SelectedObligationYear
-            : null;
+        var isMultiYear = await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations);
 
-        return GetCdpRedirect(context, organisation, registrationSession, savedYear);
+        return GetCdpRedirect(
+            context,
+            organisation,
+            registrationSession,
+            isMultiYear,
+            // The Azure obligations pages show the year saved in the session when the address has none.
+            isMultiYear ? session?.PrnSession?.SelectedObligationYear : null);
     }
 
     // The redirect runs ahead of the feature gates, so a page that is switched off is left for its gate to refuse.
@@ -140,6 +147,7 @@ public class RedirectToCdpFilter(
         ActionExecutingContext context,
         Organisation organisation,
         RegistrationSession? registrationSession,
+        bool isMultiYear,
         int? savedYear)
     {
         var routeValues = context.RouteData.Values;
@@ -151,16 +159,20 @@ public class RedirectToCdpFilter(
             out var requestedYear)
             ? requestedYear
             : null;
-        if (page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial)
+        var isObligationsPage = page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial;
+        if (isObligationsPage)
         {
-            year ??= savedYear;
+            year = GetObligationsYear(year ?? savedYear, isMultiYear);
         }
+
+        var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
 
         var target = page switch
         {
             // There are no obligations to show for these years, only the compliance record.
-            CdpPage.Obligations or CdpPage.ObligationsPerMaterial
-                when year <= ObligationYearOptions.CsocUnavailablePastYear => CdpPage.ComplianceRecord,
+            _ when isObligationsPage && year <= ObligationYearOptions.CsocUnavailablePastYear => CdpPage.ComplianceRecord,
+            // CDP has no page for this material, so show them all.
+            CdpPage.ObligationsPerMaterial when material is null => CdpPage.Obligations,
             // The CDP download is for one year and fails without it, so the user chooses one.
             CdpPage.PrnsCsv when year is null => CdpPage.ChooseYear,
             _ => page
@@ -172,8 +184,18 @@ public class RedirectToCdpFilter(
             registrationSession,
             target,
             year,
-            routeValues["material"]?.ToString(),
+            material,
             routeValues["id"]?.ToString());
         return url is null ? null : new RedirectResult(url);
+    }
+
+    // The CDP obligations pages fail without a year, so one is always sent. With multi-year obligations off, the Azure
+    // pages show the current year whatever past year is asked for.
+    private int GetObligationsYear(int? year, bool isMultiYear)
+    {
+        var isUsable = year <= LatestCdpYear &&
+                       (isMultiYear || year > ObligationYearOptions.CsocUnavailablePastYear);
+
+        return isUsable ? year!.Value : timeProvider.GetUtcNow().GetComplianceYear();
     }
 }

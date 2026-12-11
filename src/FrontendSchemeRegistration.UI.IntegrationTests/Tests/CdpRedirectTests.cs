@@ -28,6 +28,8 @@ public class CdpRedirectTests(string organisationRole) : TestBase
 
     [TestCase("manage-your-recycling-obligations?year=2027", "/obligations?year=2027")]
     [TestCase("manage-your-recycling-obligations/plastic?year=2027", "/obligations/plastic?year=2027")]
+    [TestCase("manage-your-recycling-obligations/Plastic?year=2027", "/obligations/plastic?year=2027")]
+    [TestCase("manage-your-recycling-obligations/RemainingGlass?year=2027", "/obligations/glass?year=2027")]
     [TestCase("choose-your-recycling-obligations-year", "/obligations/choose-year")]
     [TestCase("certificate-of-compliance-record", "/obligations/compliance-record?year=2025")]
     [TestCase("download-prns-csv", "/obligations/choose-year")]

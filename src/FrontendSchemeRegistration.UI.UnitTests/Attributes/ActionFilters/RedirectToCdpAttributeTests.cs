@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.FeatureManagement;
 using Moq;
 using UI.Attributes.ActionFilters;
@@ -78,7 +79,7 @@ public class RedirectToCdpAttributeTests
     [TestCase(CdpPage.ObligationsPerMaterial, "?year=2027", "plastic", null, "/obligations/plastic?year=2027")]
     [TestCase(CdpPage.ComplianceRecord, "", null, null, "/obligations/compliance-record?year=2025")]
     [TestCase(CdpPage.PrnList, "?search=abc&sortBy=tonnage-asc&filterBy=awaiting-wood&page=3", null, null, "/prns")]
-    [TestCase(CdpPage.Obligations, "?search=abc&sortBy=tonnage-asc&page=2", null, null, "/obligations")]
+    [TestCase(CdpPage.Obligations, "?search=abc&sortBy=tonnage-asc&page=2", null, null, "/obligations?year=2026")]
     [TestCase(CdpPage.PrnsCsv, "?year=2027", null, null, "/obligations/prns.csv?year=2027")]
     [TestCase(CdpPage.PrnsCsv, "", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.PrnsCsv, "?year=abc", null, null, "/obligations/choose-year")]
@@ -122,16 +123,18 @@ public class RedirectToCdpAttributeTests
             .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027&lang=cy");
     }
 
+    [TestCase("")]
     [TestCase("?year=abc")]
     [TestCase("?year=1999999999999")]
-    public async Task Redirects_WithoutTheYear_WhenItIsNotANumber(string query)
+    [TestCase("?year=2101")]
+    public async Task Redirects_WithTheCurrentComplianceYear_WhenThereIsNoUsableYear(string query)
     {
         var context = CreateContext(query);
 
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations");
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
     }
 
     [TestCase("POST")]
@@ -156,7 +159,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations");
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
     }
 
     [Test]
@@ -287,7 +290,7 @@ public class RedirectToCdpAttributeTests
     }
 
     [Test]
-    public async Task Redirects_WithoutTheSavedYear_WhenMultiYearObligationsAreOff()
+    public async Task Redirects_WithTheCurrentYearNotTheSavedOne_WhenMultiYearObligationsAreOff()
     {
         _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
         _session.PrnSession.SelectedObligationYear = 2027;
@@ -296,7 +299,53 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations");
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
+    }
+
+    [TestCase("Aluminium", "aluminium")]
+    [TestCase("Glass", "glass")]
+    [TestCase("GlassRemelt", "glass")]
+    [TestCase("RemainingGlass", "glass")]
+    [TestCase("Paper", "paper")]
+    [TestCase("Plastic", "plastic")]
+    [TestCase("Steel", "steel")]
+    [TestCase("Wood", "wood")]
+    [TestCase("PLASTIC", "plastic")]
+    public async Task Redirects_ToTheCdpNameForTheMaterial(string azureMaterial, string cdpMaterial)
+    {
+        var context = CreateContext("?year=2027", azureMaterial);
+
+        await CreateFilter(CdpPage.ObligationsPerMaterial).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations/{cdpMaterial}?year=2027");
+    }
+
+    [TestCase("Totals")]
+    [TestCase("nonsense")]
+    public async Task Redirects_ToAllMaterials_WhenCdpHasNoPageForTheMaterial(string material)
+    {
+        var context = CreateContext("?year=2027", material);
+
+        await CreateFilter(CdpPage.ObligationsPerMaterial).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027");
+    }
+
+    [TestCase(CdpPage.Obligations, "?year=2025", "/obligations?year=2026")]
+    [TestCase(CdpPage.ObligationsPerMaterial, "?year=2024", "/obligations/plastic?year=2026")]
+    [TestCase(CdpPage.Obligations, "?year=2027", "/obligations?year=2027")]
+    public async Task Redirects_IgnoringAPastYear_WhenMultiYearObligationsAreOff(
+        CdpPage page, string query, string expectedPath)
+    {
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
+        var context = CreateContext(query, "plastic");
+
+        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
     }
 
     private RedirectToCdpFilter CreateFilter(CdpPage page) => new(
@@ -305,6 +354,8 @@ public class RedirectToCdpAttributeTests
         _complianceSchemeService.Object,
         _featureManager.Object,
         Options.Create(new CsocOptions { WasteObligationsBaseAddress = BaseAddress }),
+        // January still belongs to the compliance year before.
+        new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero)),
         NullLogger<RedirectToCdpFilter>.Instance);
 
     private ActionExecutingContext CreateContext(string query = "", string? material = null, string? id = null)
