@@ -37,6 +37,7 @@ public class CdpRedirectTests(string organisationRole) : TestBase
     [TestCase("confirm-accept-prn", "/prns")]
     [TestCase("confirm-reject-prn", "/prns")]
     [TestCase("accept-bulk-passthrough", "/prns")]
+    [TestCase("view-awaiting-acceptance-alt", "/prns")]
     [TestCase("accept-bulk", "/prns")]
     [TestCase("accept-bulk?year=2025", "/obligations/compliance-record?year=2025")]
     [TestCase("selected-prn/" + NoteId + "?year=2022", "/obligations/compliance-record?year=2025")]

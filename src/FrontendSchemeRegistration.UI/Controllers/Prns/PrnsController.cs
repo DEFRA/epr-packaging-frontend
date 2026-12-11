@@ -91,6 +91,7 @@ public class PrnsController : Controller
     // Select single or multiple Prns to accept or reject. Step 1 of 5 choose PRN(s) from list
     [HttpGet]
     [HttpPost]
+    [RedirectToCdp(CdpPage.PrnList)]
     [Route(PagePaths.Prns.ShowAwaitingAcceptance)]
     [RequestedObligationYear]
     [RedirectPastObligationYear]

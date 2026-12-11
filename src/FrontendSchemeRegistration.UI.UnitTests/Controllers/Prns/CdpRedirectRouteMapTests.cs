@@ -18,9 +18,9 @@ public class CdpRedirectRouteMapTests
         [PagePaths.Prns.ObligationPerMaterial + "/{material}"] = CdpPage.ObligationsPerMaterial,
         [PagePaths.Prns.ChooseYear] = CdpPage.ChooseYear,
         [PagePaths.Prns.ComplianceCertificate] = CdpPage.ComplianceRecord,
-        // The PRN and PERN search and the awaiting acceptance list stay on Azure.
+        // The PRN and PERN search stays on Azure, because CDP links to it.
         [PagePaths.Prns.Search] = null,
-        [PagePaths.Prns.ShowAwaitingAcceptance] = null,
+        [PagePaths.Prns.ShowAwaitingAcceptance] = CdpPage.PrnList,
         [PagePaths.Prns.DownloadAllPRNsAndPERNs] = CdpPage.PrnsCsv,
         [PagePaths.Prns.ShowSelected + "/{id:guid}"] = CdpPage.Prn,
         [PagePaths.Prns.DownloadSelectedPRNPdf + "/{id:guid}"] = CdpPage.Prn,

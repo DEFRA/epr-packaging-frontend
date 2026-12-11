@@ -28,6 +28,7 @@ public class CdpRedirectTests
     [TestCase("accept-prn/" + NoteId, "/prns/" + NoteId)]
     [TestCase("reject-prn/" + NoteId, "/prns/" + NoteId)]
     [TestCase("confirm-accept-bulk", "/prns")]
+    [TestCase("view-awaiting-acceptance-alt", "/prns")]
     [TestCase("download-prns-csv?year=2027", "/obligations/prns.csv?year=2027")]
     [TestCase("download-prns-csv", "/obligations/choose-year")]
     public async Task OnAFirstVisitFromABookmark_RedirectsToTheMatchingCdpPage(string azurePage, string cdpPage)
@@ -43,14 +44,13 @@ public class CdpRedirectTests
             .And.EndWith(cdpPage);
     }
 
-    [TestCase(PagePaths.Prns.Search)]
-    [TestCase(PagePaths.Prns.ShowAwaitingAcceptance)]
-    public async Task ThePrnListPages_StayOnAzure(string azurePage)
+    [Test]
+    public async Task ThePrnSearch_StaysOnAzure()
     {
         SetUp();
         await Context.Client.AuthenticateDefaultUser();
 
-        var response = await Context.Client.GetAsync($"/report-data/{azurePage}");
+        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.Search}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
     }
