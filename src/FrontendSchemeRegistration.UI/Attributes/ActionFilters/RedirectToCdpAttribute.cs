@@ -46,9 +46,6 @@ public class RedirectToCdpFilter(
     TimeProvider timeProvider,
     ILogger<RedirectToCdpFilter> logger) : IAsyncActionFilter
 {
-    // The latest year the CDP obligations pages accept.
-    private const int LatestCdpYear = 2100;
-
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var redirect = await GetRedirectAsync(context);
@@ -159,10 +156,23 @@ public class RedirectToCdpFilter(
             out var requestedYear)
             ? requestedYear
             : null;
+        var currentYear = timeProvider.GetUtcNow().GetComplianceYear();
         var isObligationsPage = page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial;
         if (isObligationsPage)
         {
-            year = GetObligationsYear(year ?? savedYear, isMultiYear);
+            // The CDP obligations pages fail without a year, so one is always sent. With multi-year obligations off,
+            // the Azure pages show the current year whatever past year is asked for.
+            year ??= savedYear;
+            if (year is null || (!isMultiYear && year <= ObligationYearOptions.CsocUnavailablePastYear))
+            {
+                year = currentYear;
+            }
+        }
+
+        // Nothing can be managed beyond next year, and CDP rejects it, so show the current year.
+        if (year > currentYear + 1)
+        {
+            year = currentYear;
         }
 
         var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
@@ -190,15 +200,5 @@ public class RedirectToCdpFilter(
             material,
             routeValues["id"]?.ToString());
         return url is null ? null : new RedirectResult(url);
-    }
-
-    // The CDP obligations pages fail without a year, so one is always sent. With multi-year obligations off, the Azure
-    // pages show the current year whatever past year is asked for.
-    private int GetObligationsYear(int? year, bool isMultiYear)
-    {
-        var isUsable = year <= LatestCdpYear &&
-                       (isMultiYear || year > ObligationYearOptions.CsocUnavailablePastYear);
-
-        return isUsable ? year!.Value : timeProvider.GetUtcNow().GetComplianceYear();
     }
 }
