@@ -104,13 +104,6 @@ public static class CsocHelper
         }
     }
 
-    public static string? GetAcceptRejectPrnsUrl(
-        string? baseEndpoint,
-        Organisation organisation,
-        int year,
-        RegistrationSession? registrationSession) =>
-        GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, $"/prns?year={year}");
-
     /// <summary>
     ///     The account home tile's link to EPR Next Gen Manage Obligations (its 'Choose a year' page) when
     ///     ShowPrnsOnCdp is on, or null to keep the packaging link.
