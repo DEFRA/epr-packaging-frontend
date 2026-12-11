@@ -1253,6 +1253,7 @@ public class PrnsObligationControllerTests
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(PrnsObligationController.ObligationsHome));
         (redirect.RouteValues?["year"]).Should().Be(yearOnAddress);
+        (redirect.RouteValues?["afterSubmit"]).Should().Be(redirectToCdp ? true : null);
         session.PrnSession.SelectedObligationYear.Should().Be(2026);
         _sessionManagerMock.Verify(
             m => m.SaveSessionAsync(It.IsAny<ISession>(), session),

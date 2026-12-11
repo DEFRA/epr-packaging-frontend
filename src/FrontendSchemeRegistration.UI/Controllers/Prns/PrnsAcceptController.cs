@@ -162,7 +162,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             var prn = await _prnService.GetPrnByExternalIdAsync(model.ExternalId);
             if (prn is null || !prn.IsStatusEditable)
             {
-                return RedirectToAction(nameof(PrnsController.SelectSinglePrn), nameof(PrnsController).RemoveControllerFromName(), new { id = model.ExternalId });
+                return RedirectToAction(nameof(PrnsController.SelectSinglePrn), nameof(PrnsController).RemoveControllerFromName(), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
             }
 
             string? obligationYear = null;
@@ -191,7 +191,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
                 await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
             }
 
-            return RedirectToAction(nameof(AcceptedPrn), nameof(PrnsAcceptController).RemoveControllerFromName(), new { id = model.ExternalId });
+            return RedirectToAction(nameof(AcceptedPrn), nameof(PrnsAcceptController).RemoveControllerFromName(), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
         }
 
         // Accept single Prn. Step 5 of 5, show updated PRN details following acceptance
@@ -249,7 +249,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
                 session.PrnSession.InitialNoteTypes = model.GetPluralNoteType(selectedPrns);
                 await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-                return RedirectToAction(nameof(AcceptMultiplePrns));
+                return RedirectToAction(nameof(AcceptMultiplePrns), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
             TempData[NoPrnsSelected] = "select_one_or_more_prns_or_perns_to_accept_them";
             return RedirectToAction(nameof(PrnsController.SelectMultiplePrns), nameof(PrnsController).RemoveControllerFromName(),
@@ -331,7 +331,9 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             session.PrnSession.SelectedPrnIds = selectedPrnIds.ToList();
             await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-            return RedirectToAction(nameof(AcceptedPrns));
+            return RedirectToAction(
+                nameof(AcceptedPrns),
+                await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, marker: RedirectToCdpFilter.AfterBulkAcceptQuery));
         }
 
         // Accept multiple Prns. Step 5 of 5 display newly accepted PRN summary details

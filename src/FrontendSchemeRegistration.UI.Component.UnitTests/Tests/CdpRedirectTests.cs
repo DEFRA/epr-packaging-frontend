@@ -45,6 +45,34 @@ public class CdpRedirectTests
     }
 
     [Test]
+    public async Task AfterASingleAccept_ForwardsToTheCdpNoteWithoutARedirect()
+    {
+        SetUp();
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.Accepted}/{NoteId}?afterSubmit=True");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
+        (await response.Content.ReadAsStringAsync()).Should()
+            .Contain("<meta http-equiv=\"refresh\" content=\"0;url=https://understanding-obligations/producer/")
+            .And.Contain($"/prns/{NoteId}");
+    }
+
+    [Test]
+    public async Task AfterSelectingNotesOnAnOpenList_ForwardsToTheCdpListWithoutARedirect()
+    {
+        SetUp();
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.AskToAcceptMany}?afterSubmit=True");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
+        (await response.Content.ReadAsStringAsync()).Should()
+            .Contain("<meta http-equiv=\"refresh\" content=\"0;url=https://understanding-obligations/producer/")
+            .And.Contain("/prns\">");
+    }
+
+    [Test]
     public async Task ThePrnSearch_StaysOnAzure()
     {
         SetUp();

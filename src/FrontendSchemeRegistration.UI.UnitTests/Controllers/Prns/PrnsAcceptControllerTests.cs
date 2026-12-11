@@ -843,6 +843,32 @@ public class PrnsAcceptControllerTests
         result.ControllerName.Should().Be("Prns");
     }
 
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingNotes_MarksTheConfirmationAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        var prn = EditablePrn(2026);
+        _mockPrnService.Setup(x => x.GetPrnByExternalIdAsync(prn.ExternalId)).ReturnsAsync(prn);
+        _mockPrnService.Setup(x => x.GetPrnsAwaitingAcceptanceAsync()).ReturnsAsync(new PrnListViewModel { Prns = [prn] });
+
+        var single = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = prn.ExternalId }) as RedirectToActionResult;
+        var bulk = await _sut.ConfirmAcceptMultiplePrnsPassThrough(new PrnListViewModel { Prns = [prn] }) as RedirectToActionResult;
+
+        single!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptedPrn));
+        single.RouteValues!["id"].Should().Be(prn.ExternalId);
+        single.RouteValues["afterSubmit"].Should().Be(marked);
+        bulk!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptedPrns));
+        bulk.RouteValues!["afterBulkAccept"].Should().Be(marked);
+
+        var selected = new PrnListViewModel { Prns = [new PrnViewModel { ExternalId = prn.ExternalId, IsSelected = true }], PreviousSelectedPrns = [] };
+        _sessionManagerMock.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(new FrontendSchemeRegistrationSession());
+        var fromList = await _sut.AcceptMultiplePrnsPassThrough(selected) as RedirectToActionResult;
+
+        fromList!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptMultiplePrns));
+        fromList.RouteValues!["afterSubmit"].Should().Be(marked);
+    }
+
     // Accept multiple Prns. Step 4 of 5
     [Test]
     public async Task ConfirmAcceptMultiplePrnsPassThrough_OnPostRedirectToAcceptedPrnsBySettingTempData()

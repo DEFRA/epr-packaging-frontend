@@ -59,6 +59,43 @@ public class RedirectToCdpAttributeTests
     public void TearDown() => CultureInfo.CurrentUICulture = _originalUiCulture;
 
     [Test]
+    public async Task ForwardsToTheCdpNote_WithoutARedirect_AfterASingleAccept()
+    {
+        var context = CreateContext("?afterSubmit=True", id: "11111111-1111-1111-1111-111111111111");
+
+        await CreateFilter(CdpPage.Prn).OnActionExecutionAsync(context, _next.Object);
+
+        var url = $"{BaseAddress}/producer/{OrganisationId}/prns/11111111-1111-1111-1111-111111111111";
+        context.Result.Should().BeOfType<ContentResult>().Which.Content
+            .Should().Contain($"<meta http-equiv=\"refresh\" content=\"0;url={url}\">");
+        _next.Verify(next => next(), Times.Never);
+    }
+
+    [TestCase(CdpPage.PrnList, "?afterSubmit=True", "/prns")]
+    [TestCase(CdpPage.ComplianceRecord, "?afterSubmit=True", "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.Obligations, "?year=2027&afterSubmit=True", "/obligations?year=2027")]
+    public async Task ForwardsToCdp_WithoutARedirect_AfterAFormIsSent(CdpPage page, string query, string expectedPath)
+    {
+        var context = CreateContext(query);
+
+        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<ContentResult>().Which.Content
+            .Should().Contain($"content=\"0;url={BaseAddress}/producer/{OrganisationId}{expectedPath}\">");
+    }
+
+    [Test]
+    public async Task CallsNext_AfterABulkAccept_SoTheAzurePageConfirmsIt()
+    {
+        var context = CreateContext("?afterBulkAccept=True");
+
+        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeNull();
+        _next.Verify(next => next(), Times.Once);
+    }
+
+    [Test]
     public void Attribute_RunsBeforeTheActionFiltersThatChangeSession()
     {
         var attribute = new RedirectToCdpAttribute(CdpPage.Obligations);

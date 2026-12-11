@@ -2,6 +2,7 @@ namespace FrontendSchemeRegistration.UI.Attributes.ActionFilters;
 
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using EPR.Common.Authorization.Models;
 using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
@@ -18,6 +19,7 @@ using FrontendSchemeRegistration.UI.Sessions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
@@ -46,16 +48,60 @@ public class RedirectToCdpFilter(
     TimeProvider timeProvider,
     ILogger<RedirectToCdpFilter> logger) : IAsyncActionFilter
 {
+    /// <summary>
+    ///     On the address of the page that follows a form sent from an Azure page that was already open when the
+    ///     redirect was switched on. That page's content security policy blocks a form post that is redirected to
+    ///     another site.
+    /// </summary>
+    public const string AfterSubmitQuery = "afterSubmit";
+
+    /// <summary>
+    ///     On the address of the confirmation that follows a bulk accept from such a page. CDP only confirms notes
+    ///     accepted there, so the Azure page is shown.
+    /// </summary>
+    public const string AfterBulkAcceptQuery = "afterBulkAccept";
+
+    /// <summary>
+    ///     The route values for the page that follows a form, marked when that page redirects to CDP.
+    /// </summary>
+    public static async Task<RouteValueDictionary> AfterSubmitAsync(
+        IFeatureManager featureManager,
+        object? routeValues = null,
+        string marker = AfterSubmitQuery)
+    {
+        var values = new RouteValueDictionary(routeValues);
+        if (await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
+        {
+            values[marker] = true;
+        }
+
+        return values;
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var redirect = await GetRedirectAsync(context);
+        var query = context.HttpContext.Request.Query;
+        var redirect = page == CdpPage.PrnList && query.ContainsKey(AfterBulkAcceptQuery)
+            ? null
+            : await GetRedirectAsync(context);
         if (redirect is null)
         {
             await next();
             return;
         }
 
-        context.Result = redirect;
+        context.Result = query.ContainsKey(AfterSubmitQuery) && redirect is RedirectResult cdp ? ForwardTo(cdp.Url) : redirect;
+    }
+
+    // A page that moves the browser on, which the content security policy allows where it blocks a redirect.
+    private static ContentResult ForwardTo(string url)
+    {
+        var encodedUrl = HtmlEncoder.Default.Encode(url);
+        return new ContentResult
+        {
+            ContentType = "text/html; charset=utf-8",
+            Content = $"<!DOCTYPE html><meta http-equiv=\"refresh\" content=\"0;url={encodedUrl}\"><a href=\"{encodedUrl}\">{encodedUrl}</a>"
+        };
     }
 
     private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)
