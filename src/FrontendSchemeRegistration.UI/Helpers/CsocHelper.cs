@@ -196,25 +196,6 @@ public static class CsocHelper
         string? material,
         string? id)
     {
-        if (string.IsNullOrWhiteSpace(baseEndpoint) || !organisation.Id.HasValue)
-        {
-            return null;
-        }
-
-        string organisationPath;
-        if (organisation.IsComplianceScheme())
-        {
-            organisationPath = $"{CsoPathPrefix}/{GetSchemeId(organisation.Id.Value, registrationSession)}";
-        }
-        else if (organisation.IsDirectProducer())
-        {
-            organisationPath = $"{ProducerPathPrefix}/{organisation.Id.Value}";
-        }
-        else
-        {
-            return null;
-        }
-
         var (pagePath, yearQuery) = page switch
         {
             CdpPage.Obligations => ("/obligations", year),
@@ -227,13 +208,12 @@ public static class CsocHelper
             _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
         };
 
-        var url = $"{baseEndpoint.TrimEnd('/')}{organisationPath}{pagePath}";
         if (yearQuery.HasValue)
         {
-            url = QueryHelpers.AddQueryString(url, "year", yearQuery.Value.ToString(CultureInfo.InvariantCulture));
+            pagePath = QueryHelpers.AddQueryString(pagePath, "year", yearQuery.Value.ToString(CultureInfo.InvariantCulture));
         }
 
-        return AppendLangQuery(url);
+        return GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, pagePath);
     }
 
     private static string? GetWasteObligationsBaseAddress(

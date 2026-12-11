@@ -18,6 +18,7 @@ using FrontendSchemeRegistration.UI.Sessions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 
@@ -41,7 +42,8 @@ public class RedirectToCdpFilter(
     ISessionManager<FrontendSchemeRegistrationSession> sessionManager,
     IComplianceSchemeService complianceSchemeService,
     IFeatureManager featureManager,
-    IOptions<CsocOptions> csocOptions) : IAsyncActionFilter
+    IOptions<CsocOptions> csocOptions,
+    ILogger<RedirectToCdpFilter> logger) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
@@ -58,7 +60,8 @@ public class RedirectToCdpFilter(
     private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)
     {
         if (!HttpMethods.IsGet(context.HttpContext.Request.Method) ||
-            !await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
+            !await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp) ||
+            !await IsPageEnabledAsync())
         {
             return null;
         }
@@ -99,8 +102,19 @@ public class RedirectToCdpFilter(
             registrationSession = new RegistrationSession { SelectedComplianceScheme = schemes[0] };
         }
 
-        return GetCdpRedirect(context, organisation, registrationSession);
+        // The Azure obligations pages show the year saved in the session when the address has none.
+        var savedYear = await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)
+            ? session?.PrnSession?.SelectedObligationYear
+            : null;
+
+        return GetCdpRedirect(context, organisation, registrationSession, savedYear);
     }
+
+    // The redirect runs ahead of the feature gates, so a page that is switched off is left for its gate to refuse.
+    private async Task<bool> IsPageEnabledAsync() =>
+        await featureManager.IsEnabledAsync(FeatureFlags.ShowPrn) &&
+        (page is not (CdpPage.ChooseYear or CdpPage.ComplianceRecord) ||
+         await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations));
 
     private async Task<List<ComplianceSchemeDto>> GetSchemesAsync(Organisation organisation)
     {
@@ -109,14 +123,24 @@ public class RedirectToCdpFilter(
             return [];
         }
 
-        var schemes = await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value);
-        return schemes?.ToList() ?? [];
+        try
+        {
+            var schemes = await complianceSchemeService.GetOperatorComplianceSchemes(organisation.Id.Value);
+            return schemes?.ToList() ?? [];
+        }
+        catch (Exception exception)
+        {
+            // The Azure page did not need this lookup before, so its failure must not stop the page loading.
+            logger.LogWarning(exception, "Could not look up the compliance schemes, so the page is not redirected");
+            return [];
+        }
     }
 
     private RedirectResult? GetCdpRedirect(
         ActionExecutingContext context,
         Organisation organisation,
-        RegistrationSession? registrationSession)
+        RegistrationSession? registrationSession,
+        int? savedYear)
     {
         var routeValues = context.RouteData.Values;
         // The last value when the year is repeated, as the Azure pages read it.
@@ -127,6 +151,10 @@ public class RedirectToCdpFilter(
             out var requestedYear)
             ? requestedYear
             : null;
+        if (page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial)
+        {
+            year ??= savedYear;
+        }
 
         var target = page switch
         {

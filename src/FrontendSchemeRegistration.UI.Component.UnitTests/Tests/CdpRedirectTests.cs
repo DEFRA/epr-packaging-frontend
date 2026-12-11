@@ -103,6 +103,18 @@ public class CdpRedirectTests
     }
 
     [Test]
+    public async Task ForAComplianceSchemeWithSeveralSchemesAndNoneChosen_RedirectsToAccountHome()
+    {
+        SetUp(OrganisationRoles.ComplianceScheme, severalSchemes: true);
+        await Context.Client.AuthenticateDefaultUser();
+
+        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.ObligationsHome}?year=2027");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.ToString().Should().EndWith(PagePaths.ComplianceSchemeLanding);
+    }
+
+    [Test]
     public async Task WithTheRedirectSwitchedOff_ShowsTheAzurePage()
     {
         SetUp(redirect: false);
@@ -130,7 +142,10 @@ public class CdpRedirectTests
         Context.Dispose();
     }
 
-    private void SetUp(string organisationRole = OrganisationRoles.Producer, bool redirect = true)
+    private void SetUp(
+        string organisationRole = OrganisationRoles.Producer,
+        bool redirect = true,
+        bool severalSchemes = false)
     {
         Context.SetUp(
             overrideSession: true,
@@ -140,6 +155,11 @@ public class CdpRedirectTests
                 { "FeatureManagement:ShowMultiYearObligations", "true" },
                 { "FeatureManagement:ShowPrnsOnCdp", redirect ? "true" : "false" }
             },
-            new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved, OrganisationRole = organisationRole });
+            new WebApiOptions
+            {
+                ServiceRole = ServiceRoleConstants.Approved,
+                OrganisationRole = organisationRole,
+                HasSecondComplianceScheme = severalSchemes
+            });
     }
 }

@@ -47,7 +47,19 @@ public static class Accounts
                             NationId = 1,
                             RowNumber = 999,
                         }
-                    };
+                    }.ToList();
+
+                    if (options.HasSecondComplianceScheme)
+                    {
+                        body.Add(new
+                        {
+                            Id = Guid.NewGuid(),
+                            Name = "CS_GENERATED_SECOND_England",
+                            CreatedOn = DateTimeOffset.UtcNow.AddYears(-2),
+                            NationId = 1,
+                            RowNumber = 1000,
+                        });
+                    }
 
                     return new WireMock.ResponseMessage
                     {
