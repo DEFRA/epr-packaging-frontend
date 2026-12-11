@@ -13,11 +13,13 @@ using FrontendSchemeRegistration.Application.Services.Interfaces;
 using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers;
 using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
+using FrontendSchemeRegistration.UI.Controllers.Prns;
 using FrontendSchemeRegistration.UI.Extensions;
 using FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.UI.Sessions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
@@ -80,17 +82,30 @@ public class RedirectToCdpFilter(
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var query = context.HttpContext.Request.Query;
-        var redirect = page == CdpPage.PrnList && query.ContainsKey(AfterBulkAcceptQuery)
-            ? null
-            : await GetRedirectAsync(context);
+        var redirect = await ConfirmsABulkAcceptAsync(context) ? null : await GetRedirectAsync(context);
         if (redirect is null)
         {
             await next();
             return;
         }
 
-        context.Result = query.ContainsKey(AfterSubmitQuery) && redirect is RedirectResult cdp ? ForwardTo(cdp.Url) : redirect;
+        context.Result = context.HttpContext.Request.Query.ContainsKey(AfterSubmitQuery) && redirect is RedirectResult cdp
+            ? ForwardTo(cdp.Url)
+            : redirect;
+    }
+
+    // Only the confirmation itself, and only when there are notes for it to confirm, so that the marker on any other
+    // address does not keep an Azure page open.
+    private async Task<bool> ConfirmsABulkAcceptAsync(ActionExecutingContext context)
+    {
+        if (!context.HttpContext.Request.Query.ContainsKey(AfterBulkAcceptQuery) ||
+            context.ActionDescriptor is not ControllerActionDescriptor { ActionName: nameof(PrnsAcceptController.AcceptedPrns) })
+        {
+            return false;
+        }
+
+        var session = await sessionManager.GetSessionAsync(context.HttpContext.Session);
+        return session?.PrnSession?.SelectedPrnIds is { Count: > 0 };
     }
 
     // A page that moves the browser on, which the content security policy allows where it blocks a redirect.

@@ -293,9 +293,11 @@ public class PrnsAcceptControllerTests
         result.RouteValues!["id"].Should().Be(prnId);
     }
 
-    [Test]
-    public async Task ChooseAcceptanceYear_Post_SavesSelectedYearAndRedirects()
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task ChooseAcceptanceYear_Post_SavesSelectedYearAndRedirects(bool redirectToCdp, bool? marked)
     {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         var prnId = Guid.NewGuid();
         var prn = _fixture.Create<PrnViewModel>();
         prn.ExternalId = prnId;
@@ -312,6 +314,7 @@ public class PrnsAcceptControllerTests
         }) as RedirectToActionResult;
 
         result.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptSinglePrn));
+        result.RouteValues!["afterSubmit"].Should().Be(marked);
         _sessionManagerMock.Verify(x => x.SaveSessionAsync(
             It.IsAny<ISession>(),
             It.Is<FrontendSchemeRegistrationSession>(s =>

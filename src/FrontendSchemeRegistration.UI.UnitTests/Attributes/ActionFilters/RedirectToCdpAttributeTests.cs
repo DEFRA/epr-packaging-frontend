@@ -14,7 +14,7 @@ using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Helpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
@@ -87,12 +87,27 @@ public class RedirectToCdpAttributeTests
     [Test]
     public async Task CallsNext_AfterABulkAccept_SoTheAzurePageConfirmsIt()
     {
-        var context = CreateContext("?afterBulkAccept=True");
+        _session.PrnSession.SelectedPrnIds = [Guid.NewGuid()];
+        var context = CreateContext("?afterBulkAccept=True", action: "AcceptedPrns");
 
         await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeNull();
         _next.Verify(next => next(), Times.Once);
+    }
+
+    [TestCase("SelectMultiplePrns", true, Description = "an address other than the confirmation")]
+    [TestCase("AcceptedPrns", false, Description = "no notes to confirm")]
+    public async Task Redirects_WithTheBulkAcceptMarker_WhenThereIsNothingToConfirm(string action, bool hasNotes)
+    {
+        _session.PrnSession.SelectedPrnIds = hasNotes ? [Guid.NewGuid()] : [];
+        var context = CreateContext("?afterBulkAccept=True", action: action);
+
+        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/prns");
+        _next.Verify(next => next(), Times.Never);
     }
 
     [Test]
@@ -421,7 +436,7 @@ public class RedirectToCdpAttributeTests
         new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero)),
         NullLogger<RedirectToCdpFilter>.Instance);
 
-    private ActionExecutingContext CreateContext(string query = "", string? material = null, string? id = null)
+    private ActionExecutingContext CreateContext(string query = "", string? material = null, string? id = null, string action = "")
     {
         var httpContext = new DefaultHttpContext { Session = Mock.Of<ISession>() };
         httpContext.Request.Method = HttpMethods.Get;
@@ -434,7 +449,7 @@ public class RedirectToCdpAttributeTests
         if (id is not null) routeData.Values["id"] = id;
 
         return new ActionExecutingContext(
-            new ActionContext(httpContext, routeData, Mock.Of<ActionDescriptor>(), Mock.Of<ModelStateDictionary>()),
+            new ActionContext(httpContext, routeData, new ControllerActionDescriptor { ActionName = action }, Mock.Of<ModelStateDictionary>()),
             new List<IFilterMetadata>(),
             new Dictionary<string, object?>(),
             Mock.Of<Controller>());
