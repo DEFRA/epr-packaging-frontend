@@ -129,6 +129,8 @@ public class RedirectToCdpAttributeTests
     [TestCase(CdpPage.PrnList, "?search=abc&sortBy=tonnage-asc&filterBy=awaiting-wood&page=3", null, null, "/prns")]
     [TestCase(CdpPage.Obligations, "?search=abc&sortBy=tonnage-asc&page=2", null, null, "/obligations?year=2026")]
     [TestCase(CdpPage.PrnsCsv, "?year=2027", null, null, "/obligations/prns.csv?year=2027")]
+    [TestCase(CdpPage.PrnsCsv, "?year=2025", null, null, "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.PrnsCsv, "?year=2022", null, null, "/obligations/compliance-record?year=2025")]
     [TestCase(CdpPage.PrnsCsv, "", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.PrnsCsv, "?year=abc", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.Prn, "", null, "11111111-1111-1111-1111-111111111111", "/prns/11111111-1111-1111-1111-111111111111")]
@@ -185,9 +187,9 @@ public class RedirectToCdpAttributeTests
             .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
     }
 
-    [TestCase(CdpPage.PrnList, "/prns?year=2025")]
-    [TestCase(CdpPage.Prn, "/prns/11111111-1111-1111-1111-111111111111?year=2025")]
-    public async Task Redirects_KeepingAPastYear_OnAPrnPage_WhenMultiYearObligationsAreOff(CdpPage page, string expectedPath)
+    [TestCase(CdpPage.PrnList, "/prns")]
+    [TestCase(CdpPage.Prn, "/prns/11111111-1111-1111-1111-111111111111")]
+    public async Task Redirects_WithoutAPastYear_OnAPrnPage_WhenMultiYearObligationsAreOff(CdpPage page, string expectedPath)
     {
         _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
         var context = CreateContext("?year=2025", null, "11111111-1111-1111-1111-111111111111");

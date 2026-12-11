@@ -223,8 +223,14 @@ public class RedirectToCdpFilter(
 
         var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
 
-        // With multi-year obligations off, the Azure PRN pages ignore the year.
-        var showsPastYearAsRecord = isObligationsPage || (isMultiYear && page is CdpPage.PrnList or CdpPage.Prn);
+        // With multi-year obligations off, the Azure PRN pages ignore the year, so a past one is not passed on.
+        var isPrnPage = page is CdpPage.PrnList or CdpPage.Prn;
+        if (isPrnPage && !isMultiYear && year <= ObligationYearOptions.CsocUnavailablePastYear)
+        {
+            year = null;
+        }
+
+        var showsPastYearAsRecord = isObligationsPage || isPrnPage || page is CdpPage.PrnsCsv;
 
         var target = page switch
         {
