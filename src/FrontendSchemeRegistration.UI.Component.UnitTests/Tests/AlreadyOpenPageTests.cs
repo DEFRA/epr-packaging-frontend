@@ -63,6 +63,27 @@ public class AlreadyOpenPageTests
     }
 
     [Test]
+    public async Task ChoosingAnAcceptanceYear_ForwardsToTheNotesCdpPage()
+    {
+        await SetUp();
+
+        var page = await SubmitAndFollow($"{PagePaths.Prns.AskToChooseAcceptanceYear}/{NoteId}", new() { { "SelectedYear", "2026" } });
+
+        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}\">");
+    }
+
+    [TestCase(PagePaths.Prns.BeforeAskToAcceptMany, NoteId, Description = "no note selected")]
+    [TestCase(PagePaths.Prns.ConfirmAcceptMany, AcceptedNoteId, Description = "no note can still be accepted")]
+    public async Task ABulkAcceptWithNothingToAccept_ForwardsToTheCdpList(string form, string noteId)
+    {
+        await SetUp();
+
+        var page = await SubmitAndFollow(form, new() { { "Prns[0].ExternalId", noteId }, { "Prns[0].IsSelected", "false" } });
+
+        page.Should().Contain(ForwardToCdp).And.Contain("/prns\">");
+    }
+
+    [Test]
     public async Task AcceptingNotesInBulk_ShowsTheAzureConfirmation()
     {
         await SetUp();

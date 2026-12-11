@@ -76,13 +76,13 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         {
             if (!await _featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
             {
-                return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+                return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
             }
 
             var prn = await _prnService.GetPrnByExternalIdAsync(id);
             if (prn is null || !prn.IsStatusEditable || !prn.HasChoiceOfAcceptanceYear)
             {
-                return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+                return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
             }
 
             model.ExternalId = prn.ExternalId;
@@ -107,7 +107,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             session.PrnSession.SelectedAcceptanceYear = model.SelectedYear;
             await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-            return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+            return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
         }
 
         // Accept single Prn. Step 3 of 5, are you sure?
@@ -175,7 +175,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
                 if (selectedYear is null || !prn.AvailableAcceptanceYears.Contains(selectedYear.Value))
                 {
-                    return RedirectToAction(nameof(ChooseAcceptanceYear), new { id = model.ExternalId });
+                    return RedirectToAction(nameof(ChooseAcceptanceYear), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
                 }
 
                 obligationYear = selectedYear.Value.ToString();
@@ -252,11 +252,10 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
                 return RedirectToAction(nameof(AcceptMultiplePrns), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
             TempData[NoPrnsSelected] = "select_one_or_more_prns_or_perns_to_accept_them";
-            return RedirectToAction(nameof(PrnsController.SelectMultiplePrns), nameof(PrnsController).RemoveControllerFromName(),
-            new SearchPrnsViewModel()
-            {
-                FilterBy = model.FilterBy, SortBy = model.SortBy
-            });
+            return RedirectToAction(
+                nameof(PrnsController.SelectMultiplePrns),
+                nameof(PrnsController).RemoveControllerFromName(),
+                await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new SearchPrnsViewModel { FilterBy = model.FilterBy, SortBy = model.SortBy }));
         }
 
         // Accept multiple Prns. Step 3 of 5 display chosen PRNs with option to deselect
@@ -321,7 +320,10 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
             if (selectedPrnIds.Length == 0)
             {
-                return RedirectToAction(nameof(PrnsController.SelectMultiplePrns), nameof(PrnsController).RemoveControllerFromName());
+                return RedirectToAction(
+                    nameof(PrnsController.SelectMultiplePrns),
+                    nameof(PrnsController).RemoveControllerFromName(),
+                    await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
 
             await _prnService.AcceptPrnsAsync(selectedPrnIds);
