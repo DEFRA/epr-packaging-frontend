@@ -869,6 +869,54 @@ public class PrnsAcceptControllerTests
         fromList.RouteValues!["afterSubmit"].Should().Be(marked);
     }
 
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingANoteThatCannotBeAccepted_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        var id = Guid.NewGuid();
+
+        var result = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = id }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsController.SelectSinglePrn));
+        result.RouteValues!["id"].Should().Be(id);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingANoteWithNoYearChosen_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
+        var prn = EditablePrn(2026, 2027);
+        _mockPrnService.Setup(x => x.GetPrnByExternalIdAsync(prn.ExternalId)).ReturnsAsync(prn);
+
+        var result = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = prn.ExternalId }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsAcceptController.ChooseAcceptanceYear));
+        result.RouteValues!["id"].Should().Be(prn.ExternalId);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
+    // Multi-year off, and a note that can no longer be found
+    [TestCase(false, false, null)]
+    [TestCase(false, true, true)]
+    [TestCase(true, false, null)]
+    [TestCase(true, true, true)]
+    public async Task ChoosingAYearThatNoLongerApplies_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool multiYear, bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(multiYear);
+        var id = Guid.NewGuid();
+
+        var result = await _sut.ChooseAcceptanceYear(id, new ChooseAcceptanceYearViewModel { SelectedYear = 2026 }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptSinglePrn));
+        result.RouteValues!["id"].Should().Be(id);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
     // Accept multiple Prns. Step 4 of 5
     [Test]
     public async Task ConfirmAcceptMultiplePrnsPassThrough_OnPostRedirectToAcceptedPrnsBySettingTempData()
