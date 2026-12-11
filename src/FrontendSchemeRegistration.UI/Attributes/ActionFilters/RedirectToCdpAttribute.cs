@@ -167,10 +167,13 @@ public class RedirectToCdpFilter(
 
         var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
 
+        // With multi-year obligations off, the Azure PRN pages ignore the year.
+        var showsPastYearAsRecord = isObligationsPage || (isMultiYear && page is CdpPage.PrnList or CdpPage.Prn);
+
         var target = page switch
         {
-            // There are no obligations to show for these years, only the compliance record.
-            _ when isObligationsPage && year <= ObligationYearOptions.CsocUnavailablePastYear => CdpPage.ComplianceRecord,
+            // There is nothing to manage for these years, only the compliance record.
+            _ when showsPastYearAsRecord && year <= ObligationYearOptions.CsocUnavailablePastYear => CdpPage.ComplianceRecord,
             // CDP has no page for this material, so show them all.
             CdpPage.ObligationsPerMaterial when material is null => CdpPage.Obligations,
             // The CDP download is for one year and fails without it, so the user chooses one.

@@ -75,6 +75,12 @@ public class RedirectToCdpAttributeTests
     [TestCase(CdpPage.Obligations, "?year=2026&year=2027", null, null, "/obligations?year=2027")]
     [TestCase(CdpPage.Obligations, "?year=2026&year=2025", null, null, "/obligations/compliance-record?year=2025")]
     [TestCase(CdpPage.Prn, "?year=2027", null, "11111111-1111-1111-1111-111111111111", "/prns/11111111-1111-1111-1111-111111111111?year=2027")]
+    [TestCase(CdpPage.Prn, "?year=2026", null, "11111111-1111-1111-1111-111111111111", "/prns/11111111-1111-1111-1111-111111111111?year=2026")]
+    [TestCase(CdpPage.Prn, "?year=2025", null, "11111111-1111-1111-1111-111111111111", "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.Prn, "?year=2022", null, "11111111-1111-1111-1111-111111111111", "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.PrnList, "?year=2026", null, null, "/prns?year=2026")]
+    [TestCase(CdpPage.PrnList, "?year=2025", null, null, "/obligations/compliance-record?year=2025")]
+    [TestCase(CdpPage.PrnList, "?year=2022", null, null, "/obligations/compliance-record?year=2025")]
     [TestCase(CdpPage.ChooseYear, "?year=2027&page=3", null, null, "/obligations/choose-year")]
     [TestCase(CdpPage.ObligationsPerMaterial, "?year=2027", "plastic", null, "/obligations/plastic?year=2027")]
     [TestCase(CdpPage.ComplianceRecord, "", null, null, "/obligations/compliance-record?year=2025")]
@@ -135,6 +141,19 @@ public class RedirectToCdpAttributeTests
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
             .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
+    }
+
+    [TestCase(CdpPage.PrnList, "/prns?year=2025")]
+    [TestCase(CdpPage.Prn, "/prns/11111111-1111-1111-1111-111111111111?year=2025")]
+    public async Task Redirects_KeepingAPastYear_OnAPrnPage_WhenMultiYearObligationsAreOff(CdpPage page, string expectedPath)
+    {
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
+        var context = CreateContext("?year=2025", null, "11111111-1111-1111-1111-111111111111");
+
+        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
     }
 
     [TestCase("POST")]
