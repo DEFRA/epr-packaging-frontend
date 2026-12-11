@@ -83,6 +83,18 @@ public class AlreadyOpenPageTests
         page.Should().Contain(ForwardToCdp).And.Contain("/prns\">");
     }
 
+    [TestCase(PagePaths.UpdateCookieAcceptance)]
+    [TestCase(PagePaths.AcknowledgeCookieAcceptance)]
+    public async Task UsingTheCookieBanner_ForwardsToTheCdpPage(string form)
+    {
+        await SetUp();
+        var openPage = Uri.EscapeDataString($"/report-data/{PagePaths.Prns.AskToAccept}/{NoteId}");
+
+        var page = await SubmitAndFollow($"{form.TrimStart('/')}?returnUrl={openPage}", new() { { "cookies", "accept" } });
+
+        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}\">");
+    }
+
     [Test]
     public async Task AcceptingNotesInBulk_ShowsTheAzureConfirmation()
     {

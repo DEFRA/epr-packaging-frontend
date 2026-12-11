@@ -1106,20 +1106,21 @@ public class PrnsAcceptControllerTests
         _mockPrnService.Verify(x => x.GetAllAcceptedPrnsAsync(), Times.Once);
     }
 
-    [Test]
-    public async Task AcceptedPrns_ReturnsEmptySummary_WhenSessionManagerReturnsNull()
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptedPrns_RedirectsToTheList_WhenThereIsNothingToConfirm(bool redirectToCdp, bool? marked)
     {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         var model = _fixture.Create<PrnListViewModel>();
         _sessionManagerMock.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync((FrontendSchemeRegistrationSession)null);
         _mockPrnService.Setup(x => x.GetAllAcceptedPrnsAsync()).ReturnsAsync(model);
 
-        var result = await _sut.AcceptedPrns() as ViewResult;
+        // A fresh session has no SelectedPrnIds, so none of the fetched PRNs were just accepted
+        var result = await _sut.AcceptedPrns() as RedirectToActionResult;
 
-        // Assert - a fresh session has no SelectedPrnIds, so none of the fetched PRNs are treated as "just updated"
-        var summary = result.Model.As<AcceptedPrnsModel>();
-        summary.Count.Should().Be(0);
-        summary.Details.Should().BeEmpty();
-        summary.ObligationYears.Should().BeEmpty();
+        result!.ActionName.Should().Be(nameof(PrnsController.SelectMultiplePrns));
+        result.ControllerName.Should().Be("Prns");
+        result.RouteValues!["afterSubmit"].Should().Be(marked);
     }
 
     [Test]

@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using Moq;
+using UI.Constants;
 using UI.Controllers.Cookies;
 using UI.ViewModels;
 
@@ -22,6 +24,7 @@ public class CookiesControllerTests
     private Mock<IOptions<GoogleAnalyticsOptions>> _analyticsOptions = null;
     private Mock<IOptions<CookieOptions>> _eprCookiesOptions = null;
     private Mock<ICookieService> _cookieService = null;
+    private Mock<IFeatureManager> _featureManager = null!;
 
     private CookiesController _systemUnderTest = null!;
 
@@ -31,6 +34,7 @@ public class CookiesControllerTests
         _httpContextMock = new Mock<HttpContext>();
         _httpRequest = new Mock<HttpRequest>();
         _cookieService = new Mock<ICookieService>();
+        _featureManager = new Mock<IFeatureManager>();
 
         _analyticsOptions = new Mock<IOptions<GoogleAnalyticsOptions>>();
         _eprCookiesOptions = new Mock<IOptions<CookieOptions>>();
@@ -60,7 +64,7 @@ public class CookiesControllerTests
                 TempDataCookie = "TempDataCookieTest"
             });
 
-        _systemUnderTest = new CookiesController(_cookieService.Object, _eprCookiesOptions.Object, _analyticsOptions.Object);
+        _systemUnderTest = new CookiesController(_cookieService.Object, _eprCookiesOptions.Object, _analyticsOptions.Object, _featureManager.Object);
 
         _systemUnderTest.ControllerContext.HttpContext = _httpContextMock.Object;
         _httpContextMock.Setup(x => x.Request).Returns(_httpRequest.Object);
@@ -221,7 +225,7 @@ public class CookiesControllerTests
     }
 
     [Test]
-    public void UpdateAcceptance_RedirectsToCorrectUrl()
+    public async Task UpdateAcceptance_RedirectsToCorrectUrl()
     {
         // Arrange
         const string returnUrl = "~/home/index";
@@ -239,7 +243,7 @@ public class CookiesControllerTests
         _httpContextMock.Setup(ctx => ctx.Response.Cookies).Returns(responseCookiesMock.Object);
 
         // Act
-        var result = _systemUnderTest.UpdateAcceptance(returnUrl, cookies);
+        var result = await _systemUnderTest.UpdateAcceptance(returnUrl, cookies);
 
         // Assert
         result.Should().NotBeNull();
@@ -247,7 +251,7 @@ public class CookiesControllerTests
     }
 
     [Test]
-    public void AcknowledgeAcceptance_RedirectsToCorrectUrl()
+    public async Task AcknowledgeAcceptance_RedirectsToCorrectUrl()
     {
         // Arrange
         const string returnUrl = "~/home/index";
@@ -259,10 +263,21 @@ public class CookiesControllerTests
         _systemUnderTest.Url = mockUrlHelper.Object;
 
         // Act
-        var result = _systemUnderTest!.AcknowledgeAcceptance(returnUrl);
+        var result = await _systemUnderTest!.AcknowledgeAcceptance(returnUrl);
 
         // Assert
         result.Should().NotBeNull();
         result.Should().BeOfType(typeof(LocalRedirectResult));
+    }
+
+    [TestCase(false, "/report-data/test?p=1")]
+    [TestCase(true, "/report-data/test?p=1&afterSubmit=True")]
+    public async Task AcknowledgeAcceptance_MarksTheReturnAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, string expected)
+    {
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+
+        var result = await _systemUnderTest.AcknowledgeAcceptance("/report-data/test?p=1");
+
+        result.Url.Should().Be(expected);
     }
 }

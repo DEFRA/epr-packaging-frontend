@@ -351,11 +351,16 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             var viewModel = await _prnService.GetAllAcceptedPrnsAsync();
             var justUpdatedPrns = viewModel.Prns?.Where(x => selectedPrnIds.Contains(x.ExternalId)).ToList();
 
-            string obligationYearsCsv = string.Empty;
-            if (justUpdatedPrns != null)
+            // Notes can be selected and never accepted, which leaves nothing to confirm
+            if (justUpdatedPrns is not { Count: > 0 })
             {
-                obligationYearsCsv = string.Join(",", justUpdatedPrns.Select(x => x.ObligationYear).Distinct());
+                return RedirectToAction(
+                    nameof(PrnsController.SelectMultiplePrns),
+                    nameof(PrnsController).RemoveControllerFromName(),
+                    await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
+
+            var obligationYearsCsv = string.Join(",", justUpdatedPrns.Select(x => x.ObligationYear).Distinct());
 
             var summaryModel = new AcceptedPrnsModel()
             {
