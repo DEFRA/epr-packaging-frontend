@@ -33,4 +33,5 @@ public static class FeatureFlags
     public const string ShowPrnsOnCdp = nameof(ShowPrnsOnCdp);
     public const string EnableRegistrationFeeParametersViaPaymentService = nameof(EnableRegistrationFeeParametersViaPaymentService);
     public const string EnableRegistrationFeeCalculationViaPaymentService = nameof(EnableRegistrationFeeCalculationViaPaymentService);
+    public const string EnableFssOrgIdsCheck = nameof(EnableFssOrgIdsCheck);
 }
