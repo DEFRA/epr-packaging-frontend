@@ -18,6 +18,8 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -213,6 +215,52 @@ public class RedirectToCdpAttributeTests
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
             .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+    }
+
+    [TestCase("", "/obligations/prns.csv?year=2026")]
+    [TestCase("?year=2025", "/obligations/prns.csv?year=2026")]
+    [TestCase("?year=2027", "/obligations/prns.csv?year=2027")]
+    public async Task Redirects_WithAYear_OnTheCsvLink_WhenMultiYearObligationsAreOff(string query, string expectedPath)
+    {
+        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
+        var context = CreateContext(query);
+
+        await CreateFilter(CdpPage.PrnsCsv).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<RedirectResult>().Which.Url
+            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+    }
+
+    [TestCase("en", "Continue", "")]
+    [TestCase("cy", "Parhau", "?lang=cy")]
+    public async Task ForwardingPage_HasTheLanguageATitleAndALinkInThatLanguage(string language, string text, string query)
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        var localizer = new Mock<IStringLocalizer<SharedResources>>();
+        localizer.Setup(x => x["continue"]).Returns(new LocalizedString("continue", text));
+        var context = CreateContext("?afterSubmit=True");
+        context.HttpContext.RequestServices = new ServiceCollection()
+            .AddSingleton(localizer.Object)
+            .BuildServiceProvider();
+
+        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
+
+        var url = $"{BaseAddress}/producer/{OrganisationId}/prns{query}";
+        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should()
+            .Contain($"<html lang=\"{language}\">")
+            .And.Contain($"<title>{text}</title>")
+            .And.Contain($"content=\"0;url={url}\">")
+            .And.Contain($"<a href=\"{url}\">{text}</a>");
+    }
+
+    [Test]
+    public async Task ForwardingPage_FallsBackToEnglishText_WhenThereIsNoLocalizer()
+    {
+        var context = CreateContext("?afterSubmit=True");
+
+        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
+
+        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should().Contain("<title>Continue</title>");
     }
 
     [TestCase("POST")]

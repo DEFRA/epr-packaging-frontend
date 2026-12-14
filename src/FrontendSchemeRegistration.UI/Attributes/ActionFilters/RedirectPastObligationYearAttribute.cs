@@ -7,6 +7,7 @@ using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
 using FrontendSchemeRegistration.UI.Controllers.Prns;
 using FrontendSchemeRegistration.UI.Sessions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.FeatureManagement;
@@ -38,7 +39,12 @@ public class RedirectPastObligationYearFilter(
 
             if (session?.PrnSession.SelectedObligationYear <= ObligationYearOptions.CsocUnavailablePastYear)
             {
-                context.Result = PrnsObligationController.RedirectToComplianceCertificate();
+                // After a form sent from a page that was open before the switch to CDP, the certificate page redirects to
+                // CDP, which that page's content security policy blocks unless the address is marked.
+                var marker = HttpMethods.IsPost(context.HttpContext.Request.Method)
+                    ? await RedirectToCdpFilter.AfterSubmitAsync(featureManager)
+                    : null;
+                context.Result = PrnsObligationController.RedirectToComplianceCertificate(marker);
                 return;
             }
         }

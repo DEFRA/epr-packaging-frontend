@@ -266,9 +266,9 @@ public class PrnsObligationController : Controller
     /// <summary>
     ///     The redirect for 2025 and earlier, which have no obligations and show the compliance certificate page.
     /// </summary>
-    public static RedirectToActionResult RedirectToComplianceCertificate()
+    public static RedirectToActionResult RedirectToComplianceCertificate(object? routeValues = null)
     {
-        return new RedirectToActionResult(nameof(ComplianceCertificate), nameof(PrnsObligationController).RemoveControllerFromName(), null);
+        return new RedirectToActionResult(nameof(ComplianceCertificate), nameof(PrnsObligationController).RemoveControllerFromName(), routeValues);
     }
 
     [HttpGet]

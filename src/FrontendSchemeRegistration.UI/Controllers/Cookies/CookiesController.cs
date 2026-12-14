@@ -98,8 +98,20 @@ public class CookiesController : Controller
 
     // The page the banner was on may redirect to CDP by now, which the page's content security policy blocks after a
     // form post unless the address is marked.
-    private async Task<LocalRedirectResult> ReturnToAsync(string returnUrl) =>
-        LocalRedirect(await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
-            ? QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterSubmitQuery, bool.TrueString)
+    private async Task<LocalRedirectResult> ReturnToAsync(string returnUrl)
+    {
+        if (!await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        returnUrl = QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterSubmitQuery, bool.TrueString);
+
+        // A confirmation of a bulk accept is only kept on Azure when it says so, and the page open before the
+        // switch has no such marker.
+        var path = returnUrl.Split('?')[0].TrimEnd('/');
+        return LocalRedirect(path.EndsWith($"/{PagePaths.Prns.AcceptedMany}", StringComparison.OrdinalIgnoreCase)
+            ? QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterBulkAcceptQuery, bool.TrueString)
             : returnUrl);
+    }
 }

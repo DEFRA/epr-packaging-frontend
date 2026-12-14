@@ -22,6 +22,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
@@ -90,7 +92,7 @@ public class RedirectToCdpFilter(
         }
 
         context.Result = context.HttpContext.Request.Query.ContainsKey(AfterSubmitQuery) && redirect is RedirectResult cdp
-            ? ForwardTo(cdp.Url)
+            ? ForwardTo(cdp.Url, context.HttpContext)
             : redirect;
     }
 
@@ -108,14 +110,19 @@ public class RedirectToCdpFilter(
         return session?.PrnSession?.SelectedPrnIds is { Count: > 0 };
     }
 
-    // A page that moves the browser on, which the content security policy allows where it blocks a redirect.
-    private static ContentResult ForwardTo(string url)
+    // A page that moves the browser on, which the content security policy allows where it blocks a redirect. If the
+    // refresh does not run, the link is what the user gets, in the language they chose.
+    private static ContentResult ForwardTo(string url, HttpContext httpContext)
     {
         var encodedUrl = HtmlEncoder.Default.Encode(url);
+        var language = HtmlEncoder.Default.Encode(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        var text = HtmlEncoder.Default.Encode(
+            httpContext.RequestServices?.GetService<IStringLocalizer<SharedResources>>()?["continue"].Value ?? "Continue");
         return new ContentResult
         {
             ContentType = "text/html; charset=utf-8",
-            Content = $"<!DOCTYPE html><meta http-equiv=\"refresh\" content=\"0;url={encodedUrl}\"><a href=\"{encodedUrl}\">{encodedUrl}</a>"
+            Content = $"<!DOCTYPE html><html lang=\"{language}\"><head><meta charset=\"utf-8\"><title>{text}</title>" +
+                      $"<meta http-equiv=\"refresh\" content=\"0;url={encodedUrl}\"></head><body><a href=\"{encodedUrl}\">{text}</a></body></html>"
         };
     }
 
@@ -243,6 +250,12 @@ public class RedirectToCdpFilter(
         if (isPrnPage && !isMultiYear && year <= ObligationYearOptions.CsocUnavailablePastYear)
         {
             year = null;
+        }
+
+        // The CDP download is for one year, and with multi-year obligations off the Azure pages show the current one.
+        if (page is CdpPage.PrnsCsv && !isMultiYear && (year is null || year <= ObligationYearOptions.CsocUnavailablePastYear))
+        {
+            year = currentYear;
         }
 
         var showsPastYearAsRecord = isObligationsPage || isPrnPage || page is CdpPage.PrnsCsv;
