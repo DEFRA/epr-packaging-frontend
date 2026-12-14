@@ -1,6 +1,7 @@
 ﻿using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
 using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
+using FrontendSchemeRegistration.UI.Helpers;
 using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers.ControllerExtensions;
 using FrontendSchemeRegistration.UI.Services.Interfaces;
@@ -37,6 +38,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         // Note steps 1 and 2 are in the PrnsController
         // Choose obligation year for December Waste PRNs with a two-year choice
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.AskToChooseAcceptanceYear + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> ChooseAcceptanceYear(Guid id)
@@ -74,13 +76,13 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         {
             if (!await _featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
             {
-                return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+                return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
             }
 
             var prn = await _prnService.GetPrnByExternalIdAsync(id);
             if (prn is null || !prn.IsStatusEditable || !prn.HasChoiceOfAcceptanceYear)
             {
-                return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+                return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
             }
 
             model.ExternalId = prn.ExternalId;
@@ -105,11 +107,12 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             session.PrnSession.SelectedAcceptanceYear = model.SelectedYear;
             await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-            return RedirectToAction(nameof(AcceptSinglePrn), new { id });
+            return RedirectToAction(nameof(AcceptSinglePrn), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id }));
         }
 
         // Accept single Prn. Step 3 of 5, are you sure?
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.AskToAccept + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptSinglePrn(Guid id)
@@ -142,6 +145,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.ConfirmAccept)]
         [RequestedObligationYear]
         public async Task<ActionResult> ConfirmAcceptSinglePrnPassThrough()
@@ -158,7 +162,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             var prn = await _prnService.GetPrnByExternalIdAsync(model.ExternalId);
             if (prn is null || !prn.IsStatusEditable)
             {
-                return RedirectToAction(nameof(PrnsController.SelectSinglePrn), nameof(PrnsController).RemoveControllerFromName(), new { id = model.ExternalId });
+                return RedirectToAction(nameof(PrnsController.SelectSinglePrn), nameof(PrnsController).RemoveControllerFromName(), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
             }
 
             string? obligationYear = null;
@@ -171,7 +175,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
                 if (selectedYear is null || !prn.AvailableAcceptanceYears.Contains(selectedYear.Value))
                 {
-                    return RedirectToAction(nameof(ChooseAcceptanceYear), new { id = model.ExternalId });
+                    return RedirectToAction(nameof(ChooseAcceptanceYear), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
                 }
 
                 obligationYear = selectedYear.Value.ToString();
@@ -187,11 +191,12 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
                 await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
             }
 
-            return RedirectToAction(nameof(AcceptedPrn), nameof(PrnsAcceptController).RemoveControllerFromName(), new { id = model.ExternalId });
+            return RedirectToAction(nameof(AcceptedPrn), nameof(PrnsAcceptController).RemoveControllerFromName(), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
         }
 
         // Accept single Prn. Step 5 of 5, show updated PRN details following acceptance
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.Accepted + "/{id:guid}")]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptedPrn(Guid id)
@@ -207,6 +212,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         }
 
         [HttpGet]
+        [RedirectToCdp(CdpPage.Prn)]
         [Route(PagePaths.Prns.DownloadAcceptedPRNPdf + "/{id:guid}")]
         public async Task<IActionResult> DownloadPrn(Guid id)
         {
@@ -217,6 +223,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         // Note step 1 is in the PrnsController
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.BeforeAskToAcceptMany)]
         [RequestedObligationYear]
         public async Task<ActionResult> AcceptMultiplePrnsPassThrough()
@@ -242,18 +249,18 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
                 session.PrnSession.InitialNoteTypes = model.GetPluralNoteType(selectedPrns);
                 await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-                return RedirectToAction(nameof(AcceptMultiplePrns));
+                return RedirectToAction(nameof(AcceptMultiplePrns), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
             TempData[NoPrnsSelected] = "select_one_or_more_prns_or_perns_to_accept_them";
-            return RedirectToAction(nameof(PrnsController.SelectMultiplePrns), nameof(PrnsController).RemoveControllerFromName(),
-            new SearchPrnsViewModel()
-            {
-                FilterBy = model.FilterBy, SortBy = model.SortBy
-            });
+            return RedirectToAction(
+                nameof(PrnsController.SelectMultiplePrns),
+                nameof(PrnsController).RemoveControllerFromName(),
+                await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new SearchPrnsViewModel { FilterBy = model.FilterBy, SortBy = model.SortBy }));
         }
 
         // Accept multiple Prns. Step 3 of 5 display chosen PRNs with option to deselect
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.AskToAcceptMany + "/{id?}")]
         [RequestedObligationYear]
         public async Task<ActionResult> AcceptMultiplePrns(Guid id)
@@ -289,6 +296,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
         // Unexpected hit, assume user has timed out and been redirected here after relogin
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.ConfirmAcceptMany)]
         [RequestedObligationYear]
         public async Task<ActionResult> ConfirmAcceptMultiplePrnsPassThrough()
@@ -312,7 +320,10 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
 
             if (selectedPrnIds.Length == 0)
             {
-                return RedirectToAction(nameof(PrnsController.SelectMultiplePrns), nameof(PrnsController).RemoveControllerFromName());
+                return RedirectToAction(
+                    nameof(PrnsController.SelectMultiplePrns),
+                    nameof(PrnsController).RemoveControllerFromName(),
+                    await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
 
             await _prnService.AcceptPrnsAsync(selectedPrnIds);
@@ -322,11 +333,14 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             session.PrnSession.SelectedPrnIds = selectedPrnIds.ToList();
             await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
 
-            return RedirectToAction(nameof(AcceptedPrns));
+            return RedirectToAction(
+                nameof(AcceptedPrns),
+                await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, marker: RedirectToCdpFilter.AfterBulkAcceptQuery));
         }
 
         // Accept multiple Prns. Step 5 of 5 display newly accepted PRN summary details
         [HttpGet]
+        [RedirectToCdp(CdpPage.PrnList)]
         [Route(PagePaths.Prns.AcceptedMany)]
         [RequestedObligationYear]
         public async Task<IActionResult> AcceptedPrns()
@@ -337,11 +351,16 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
             var viewModel = await _prnService.GetAllAcceptedPrnsAsync();
             var justUpdatedPrns = viewModel.Prns?.Where(x => selectedPrnIds.Contains(x.ExternalId)).ToList();
 
-            string obligationYearsCsv = string.Empty;
-            if (justUpdatedPrns != null)
+            // Notes can be selected and never accepted, which leaves nothing to confirm
+            if (justUpdatedPrns is not { Count: > 0 })
             {
-                obligationYearsCsv = string.Join(",", justUpdatedPrns.Select(x => x.ObligationYear).Distinct());
+                return RedirectToAction(
+                    nameof(PrnsController.SelectMultiplePrns),
+                    nameof(PrnsController).RemoveControllerFromName(),
+                    await RedirectToCdpFilter.AfterSubmitAsync(_featureManager));
             }
+
+            var obligationYearsCsv = string.Join(",", justUpdatedPrns.Select(x => x.ObligationYear).Distinct());
 
             var summaryModel = new AcceptedPrnsModel()
             {

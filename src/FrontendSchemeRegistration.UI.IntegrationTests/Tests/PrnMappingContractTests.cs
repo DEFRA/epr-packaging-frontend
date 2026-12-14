@@ -309,6 +309,19 @@ public class PrnMappingContractTests : TestBase
             because: "all renamed fields should appear under their mapped display names in the CSV header");
     }
 
+    [Test]
+    [Category("IntegrationTest")]
+    public async Task ReconfiguringTheMockApi_KeepsTheStubsATestHasAdded()
+    {
+        SetupPrnById(FullyPopulatedPrnId, FullyPopulatedPrn);
+
+        await ReconfigureAsync([], new FrontendSchemeRegistration.MockServer.WebApi.WebApiOptions());
+        var response = await Client.GetAsync($"/report-data/selected-prn/{FullyPopulatedPrnId}");
+
+        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("CONTRACT-PRN-007");
+    }
+
     // AcceptSinglePrn heading text switches to the "are you sure" confirm wording
     // when FeatureManagement:ShowMultiYearObligations is enabled.
     [Test]

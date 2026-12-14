@@ -17,6 +17,12 @@ public class WebApiOptions
     public PrnSearchDataType PrnSearchData { get; set; }
     public PrnOrganisationDataType PrnOrganisationData { get; set; }
     public string ServiceRole { get; set; } = "Approved Person";
+    public string OrganisationRole { get; set; } = "Compliance Scheme";
+
+    /// <summary>
+    /// Gives the compliance scheme operator a second scheme.
+    /// </summary>
+    public bool HasSecondComplianceScheme { get; set; }
 
     public string PrnObligationCalculationResponseFile =>
         $"v1_prn_obligationcalculation_{ObligationData.ToString().ToLower()}.json";

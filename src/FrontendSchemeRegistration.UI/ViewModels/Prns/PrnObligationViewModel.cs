@@ -20,10 +20,9 @@ public class PrnObligationViewModel
     public int NumberOfPrnsAwaitingAcceptance { get; set; }
 
     /// <summary>
-    ///     Accept-or-reject list. The waste-obligations URL when ShowPrnsOnCdp is on;
-    ///     otherwise the packaging list path.
+    ///     Accept-or-reject list. With ShowPrnsOnCdp on, opening it redirects to EPR Next Gen.
     /// </summary>
-    public string AcceptRejectPrnsHref { get; set; } = PagePaths.Prns.ShowAwaitingAcceptance;
+    public string AcceptRejectPrnsHref => PagePaths.Prns.ShowAwaitingAcceptance;
 
     /// <summary>
     ///     True when the user has a December Waste PRN, awaiting acceptance, that currently offers

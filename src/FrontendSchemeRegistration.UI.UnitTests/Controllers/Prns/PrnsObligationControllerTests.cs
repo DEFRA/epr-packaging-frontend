@@ -337,7 +337,7 @@ public class PrnsObligationControllerTests
     }
 
     [Test]
-    public async Task ObligationsHome_WhenShowPrnsOnCdpDisabled_UsesPackagingAwaitingAcceptancePath()
+    public async Task ObligationsHome_LinksAcceptOrRejectToThePackagingAwaitingAcceptancePath()
     {
         var organisationId = Guid.NewGuid();
         var session = new FrontendSchemeRegistrationSession
@@ -358,7 +358,6 @@ public class PrnsObligationControllerTests
             }
         };
         _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
         _prnServiceMock
             .Setup(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), It.IsAny<bool>()))
             .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());
@@ -367,119 +366,6 @@ public class PrnsObligationControllerTests
 
         (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
             .Should().Be(PagePaths.Prns.ShowAwaitingAcceptance);
-    }
-
-    [Test]
-    public async Task ObligationsHome_WhenShowPrnsOnCdpEnabled_AsDirectProducer_LinksToWasteObligationsList()
-    {
-        var organisationId = Guid.NewGuid();
-        var session = new FrontendSchemeRegistrationSession
-        {
-            UserData = new UserData
-            {
-                Organisations =
-                [
-                    new Organisation
-                    {
-                        Id = organisationId,
-                        OrganisationRole = OrganisationRoles.Producer,
-                        Name = "Test Organisation",
-                        NationId = 1
-                    }
-                ],
-                ServiceRole = "Basic User"
-            }
-        };
-        _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
-        _prnServiceMock
-            .Setup(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), It.IsAny<bool>()))
-            .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());
-
-        var result = await _controller.ObligationsHome() as ViewResult;
-        var year = _fakeTimeProvider.GetUtcNow().GetComplianceYear();
-
-        (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year={year}");
-    }
-
-    [Test]
-    public async Task ObligationsHome_WhenShowPrnsOnCdpEnabled_AsComplianceScheme_LinksToWasteObligationsList()
-    {
-        var organisationId = Guid.NewGuid();
-        var complianceSchemeId = Guid.NewGuid();
-        var session = new FrontendSchemeRegistrationSession
-        {
-            UserData = new UserData
-            {
-                Organisations =
-                [
-                    new Organisation
-                    {
-                        Id = organisationId,
-                        OrganisationRole = OrganisationRoles.ComplianceScheme,
-                        Name = "Test Organisation",
-                        NationId = 1
-                    }
-                ],
-                ServiceRole = "Basic User"
-            },
-            RegistrationSession = new RegistrationSession
-            {
-                SelectedComplianceScheme = new ComplianceSchemeDto
-                {
-                    Id = complianceSchemeId,
-                    Name = "Test Scheme",
-                    NationId = 1
-                }
-            }
-        };
-        _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
-        _prnServiceMock
-            .Setup(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), It.IsAny<bool>()))
-            .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());
-
-        var result = await _controller.ObligationsHome() as ViewResult;
-        var year = _fakeTimeProvider.GetUtcNow().GetComplianceYear();
-
-        (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/prns?year={year}");
-    }
-
-    [Test]
-    public async Task ObligationsHome_WhenShowPrnsOnCdpEnabled_AndSelectedYearSet_UsesSelectedYearOnListUrl()
-    {
-        var organisationId = Guid.NewGuid();
-        var session = new FrontendSchemeRegistrationSession
-        {
-            UserData = new UserData
-            {
-                Organisations =
-                [
-                    new Organisation
-                    {
-                        Id = organisationId,
-                        OrganisationRole = OrganisationRoles.Producer,
-                        Name = "Test Organisation",
-                        NationId = 1
-                    }
-                ],
-                ServiceRole = "Basic User"
-            },
-            PrnSession = new PrnSession { SelectedObligationYear = 2025 }
-        };
-        _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
-        _prnServiceMock
-            .Setup(x => x.GetRecyclingObligationsCalculation(2025, It.IsAny<bool>()))
-            .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());
-
-        var result = await _controller.ObligationsHome() as ViewResult;
-
-        (result!.Model as PrnObligationViewModel)!.AcceptRejectPrnsHref
-            .Should().Be($"https://understanding-obligations/producer/{organisationId}/prns?year=2025");
     }
 
     [Test]
@@ -1331,9 +1217,13 @@ public class PrnsObligationControllerTests
             Times.Never);
     }
 
-    [Test]
-    public async Task ChooseYear_Post_When_Year_Selected_Saves_Session_And_Redirects()
+    [TestCase(false, null)]
+    [TestCase(true, 2026)]
+    public async Task ChooseYear_Post_When_Year_Selected_Saves_Session_And_Redirects(bool redirectToCdp, int? yearOnAddress)
     {
+        _featureManagerMock
+            .Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
+            .ReturnsAsync(redirectToCdp);
         _fakeTimeProvider.SetUtcNow(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
         _featureManagerMock
             .Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
@@ -1362,6 +1252,8 @@ public class PrnsObligationControllerTests
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(PrnsObligationController.ObligationsHome));
+        (redirect.RouteValues?["year"]).Should().Be(yearOnAddress);
+        (redirect.RouteValues?["afterSubmit"]).Should().Be(redirectToCdp ? true : null);
         session.PrnSession.SelectedObligationYear.Should().Be(2026);
         _sessionManagerMock.Verify(
             m => m.SaveSessionAsync(It.IsAny<ISession>(), session),

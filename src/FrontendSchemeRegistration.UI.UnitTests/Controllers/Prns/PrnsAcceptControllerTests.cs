@@ -293,9 +293,11 @@ public class PrnsAcceptControllerTests
         result.RouteValues!["id"].Should().Be(prnId);
     }
 
-    [Test]
-    public async Task ChooseAcceptanceYear_Post_SavesSelectedYearAndRedirects()
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task ChooseAcceptanceYear_Post_SavesSelectedYearAndRedirects(bool redirectToCdp, bool? marked)
     {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         var prnId = Guid.NewGuid();
         var prn = _fixture.Create<PrnViewModel>();
         prn.ExternalId = prnId;
@@ -312,6 +314,7 @@ public class PrnsAcceptControllerTests
         }) as RedirectToActionResult;
 
         result.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptSinglePrn));
+        result.RouteValues!["afterSubmit"].Should().Be(marked);
         _sessionManagerMock.Verify(x => x.SaveSessionAsync(
             It.IsAny<ISession>(),
             It.Is<FrontendSchemeRegistrationSession>(s =>
@@ -843,6 +846,80 @@ public class PrnsAcceptControllerTests
         result.ControllerName.Should().Be("Prns");
     }
 
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingNotes_MarksTheConfirmationAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        var prn = EditablePrn(2026);
+        _mockPrnService.Setup(x => x.GetPrnByExternalIdAsync(prn.ExternalId)).ReturnsAsync(prn);
+        _mockPrnService.Setup(x => x.GetPrnsAwaitingAcceptanceAsync()).ReturnsAsync(new PrnListViewModel { Prns = [prn] });
+
+        var single = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = prn.ExternalId }) as RedirectToActionResult;
+        var bulk = await _sut.ConfirmAcceptMultiplePrnsPassThrough(new PrnListViewModel { Prns = [prn] }) as RedirectToActionResult;
+
+        single!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptedPrn));
+        single.RouteValues!["id"].Should().Be(prn.ExternalId);
+        single.RouteValues["afterSubmit"].Should().Be(marked);
+        bulk!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptedPrns));
+        bulk.RouteValues!["afterBulkAccept"].Should().Be(marked);
+
+        var selected = new PrnListViewModel { Prns = [new PrnViewModel { ExternalId = prn.ExternalId, IsSelected = true }], PreviousSelectedPrns = [] };
+        _sessionManagerMock.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(new FrontendSchemeRegistrationSession());
+        var fromList = await _sut.AcceptMultiplePrnsPassThrough(selected) as RedirectToActionResult;
+
+        fromList!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptMultiplePrns));
+        fromList.RouteValues!["afterSubmit"].Should().Be(marked);
+    }
+
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingANoteThatCannotBeAccepted_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        var id = Guid.NewGuid();
+
+        var result = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = id }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsController.SelectSinglePrn));
+        result.RouteValues!["id"].Should().Be(id);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptingANoteWithNoYearChosen_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
+        var prn = EditablePrn(2026, 2027);
+        _mockPrnService.Setup(x => x.GetPrnByExternalIdAsync(prn.ExternalId)).ReturnsAsync(prn);
+
+        var result = await _sut.ConfirmAcceptSinglePrnPassThrough(new PrnViewModel { ExternalId = prn.ExternalId }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsAcceptController.ChooseAcceptanceYear));
+        result.RouteValues!["id"].Should().Be(prn.ExternalId);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
+    // Multi-year off, and a note that can no longer be found
+    [TestCase(false, false, null)]
+    [TestCase(false, true, true)]
+    [TestCase(true, false, null)]
+    [TestCase(true, true, true)]
+    public async Task ChoosingAYearThatNoLongerApplies_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool multiYear, bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(multiYear);
+        var id = Guid.NewGuid();
+
+        var result = await _sut.ChooseAcceptanceYear(id, new ChooseAcceptanceYearViewModel { SelectedYear = 2026 }) as RedirectToActionResult;
+
+        result!.ActionName.Should().Be(nameof(PrnsAcceptController.AcceptSinglePrn));
+        result.RouteValues!["id"].Should().Be(id);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
+    }
+
     // Accept multiple Prns. Step 4 of 5
     [Test]
     public async Task ConfirmAcceptMultiplePrnsPassThrough_OnPostRedirectToAcceptedPrnsBySettingTempData()
@@ -1029,20 +1106,21 @@ public class PrnsAcceptControllerTests
         _mockPrnService.Verify(x => x.GetAllAcceptedPrnsAsync(), Times.Once);
     }
 
-    [Test]
-    public async Task AcceptedPrns_ReturnsEmptySummary_WhenSessionManagerReturnsNull()
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task AcceptedPrns_RedirectsToTheList_WhenThereIsNothingToConfirm(bool redirectToCdp, bool? marked)
     {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         var model = _fixture.Create<PrnListViewModel>();
         _sessionManagerMock.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync((FrontendSchemeRegistrationSession)null);
         _mockPrnService.Setup(x => x.GetAllAcceptedPrnsAsync()).ReturnsAsync(model);
 
-        var result = await _sut.AcceptedPrns() as ViewResult;
+        // A fresh session has no SelectedPrnIds, so none of the fetched PRNs were just accepted
+        var result = await _sut.AcceptedPrns() as RedirectToActionResult;
 
-        // Assert - a fresh session has no SelectedPrnIds, so none of the fetched PRNs are treated as "just updated"
-        var summary = result.Model.As<AcceptedPrnsModel>();
-        summary.Count.Should().Be(0);
-        summary.Details.Should().BeEmpty();
-        summary.ObligationYears.Should().BeEmpty();
+        result!.ActionName.Should().Be(nameof(PrnsController.SelectMultiplePrns));
+        result.ControllerName.Should().Be("Prns");
+        result.RouteValues!["afterSubmit"].Should().Be(marked);
     }
 
     [Test]

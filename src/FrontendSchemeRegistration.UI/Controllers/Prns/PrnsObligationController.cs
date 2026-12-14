@@ -62,6 +62,7 @@ public class PrnsObligationController : Controller
     private const string GlassOrNonGlassResource = "GlassOrNonGlassResource";
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.Obligations)]
     [Route(PagePaths.Prns.ObligationsHome)]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
@@ -116,25 +117,11 @@ public class PrnsObligationController : Controller
                 session.RegistrationSession)
             : null;
 
-        viewModel.AcceptRejectPrnsHref = PagePaths.Prns.ShowAwaitingAcceptance;
-        if (await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
-        {
-            var acceptRejectPrnsUrl = CsocHelper.GetAcceptRejectPrnsUrl(
-                _csocOptions.Value.WasteObligationsBaseAddress,
-                organisation,
-                selectedYear,
-                session.RegistrationSession);
-
-            if (!string.IsNullOrEmpty(acceptRejectPrnsUrl))
-            {
-                viewModel.AcceptRejectPrnsHref = acceptRejectPrnsUrl;
-            }
-        }
-        
         return View(viewModel);
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ObligationsPerMaterial)]
     [Route(PagePaths.Prns.ObligationPerMaterial + "/{material}")]
     [RequestedObligationYear]
     [RedirectPastObligationYear]
@@ -219,6 +206,7 @@ public class PrnsObligationController : Controller
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ChooseYear)]
     [Route(PagePaths.Prns.ChooseYear)]
     [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     [RequestedObligationYear]
@@ -262,21 +250,29 @@ public class PrnsObligationController : Controller
 
         if (model.SelectedYear.Value == model.CsocUnavailablePastYear)
         {
-            return RedirectToComplianceCertificate();
+            var certificate = RedirectToComplianceCertificate();
+            certificate.RouteValues = await RedirectToCdpFilter.AfterSubmitAsync(_featureManager);
+            return certificate;
         }
 
-        return RedirectToAction(nameof(ObligationsHome));
+        // The redirect to CDP only sees the address, so the chosen year has to be on it.
+        var routeValues = await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
+            ? await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { year = model.SelectedYear.Value })
+            : null;
+
+        return RedirectToAction(nameof(ObligationsHome), routeValues);
     }
 
     /// <summary>
     ///     The redirect for 2025 and earlier, which have no obligations and show the compliance certificate page.
     /// </summary>
-    public static RedirectToActionResult RedirectToComplianceCertificate()
+    public static RedirectToActionResult RedirectToComplianceCertificate(object? routeValues = null)
     {
-        return new RedirectToActionResult(nameof(ComplianceCertificate), nameof(PrnsObligationController).RemoveControllerFromName(), null);
+        return new RedirectToActionResult(nameof(ComplianceCertificate), nameof(PrnsObligationController).RemoveControllerFromName(), routeValues);
     }
 
     [HttpGet]
+    [RedirectToCdp(CdpPage.ComplianceRecord)]
     [Route(PagePaths.Prns.ComplianceCertificate)]
     [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     public async Task<IActionResult> ComplianceCertificate(ChooseYearViewModel model)

@@ -2,6 +2,7 @@
 
 using AutoFixture;
 using FluentAssertions;
+using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Controllers.Prns;
 using FrontendSchemeRegistration.UI.Services.Interfaces;
 using FrontendSchemeRegistration.UI.ViewModels.Prns;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.FeatureManagement;
 using Moq;
 
 public class PrnsRejectControllerTests
@@ -16,6 +18,7 @@ public class PrnsRejectControllerTests
     private Mock<IPrnService> _mockPrnService;
     private Mock<IDownloadPrnService> _mockDownloadPrnService;
 
+    private Mock<IFeatureManager> _featureManagerMock;
     private PrnsRejectController _sut;
 
     private static readonly IFixture _fixture = new Fixture();
@@ -25,7 +28,8 @@ public class PrnsRejectControllerTests
     {
         this._mockPrnService = new Mock<IPrnService>();
         _mockDownloadPrnService = new Mock<IDownloadPrnService>();
-        _sut = new PrnsRejectController(_mockPrnService.Object, _mockDownloadPrnService.Object);
+        _featureManagerMock = new Mock<IFeatureManager>();
+        _sut = new PrnsRejectController(_mockPrnService.Object, _mockDownloadPrnService.Object, _featureManagerMock.Object);
 
         _sut.ControllerContext = new ControllerContext
         {
@@ -81,6 +85,19 @@ public class PrnsRejectControllerTests
         result.ActionName.Should().Be(nameof(PrnsRejectController.RejectedPrn));
         result.ControllerName.Should().Be("PrnsReject");
         _mockPrnService.Verify(x => x.RejectPrnAsync(model.ExternalId), Times.Once);
+    }
+
+    [TestCase(false, null)]
+    [TestCase(true, true)]
+    public async Task RejectingANote_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    {
+        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
+        var model = new PrnViewModel { ExternalId = Guid.NewGuid() };
+
+        var result = await _sut.ConfirmRejectSinglePrnPassThrough(model) as RedirectToActionResult;
+
+        result!.RouteValues!["id"].Should().Be(model.ExternalId);
+        result.RouteValues["afterSubmit"].Should().Be(marked);
     }
 
     // Reject single PRN. Step 5 of 5
