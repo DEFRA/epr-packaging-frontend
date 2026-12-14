@@ -208,30 +208,26 @@ public class RedirectToCdpFilter(
         }
     }
 
-    private RedirectResult? GetCdpRedirect(
-        ActionExecutingContext context,
-        Organisation organisation,
-        RegistrationSession? registrationSession,
-        bool isMultiYear,
-        int? savedYear)
+    // The year the CDP page is for, from the address, or the session for an obligations page.
+    private int? ResolveYear(HttpRequest request, bool isMultiYear, int? savedYear)
     {
-        var routeValues = context.RouteData.Values;
         // The last value when the year is repeated, as the Azure pages read it.
         int? year = int.TryParse(
-            context.HttpContext.Request.Query["year"].LastOrDefault(),
+            request.Query["year"].LastOrDefault(),
             NumberStyles.None,
             CultureInfo.InvariantCulture,
             out var requestedYear)
             ? requestedYear
             : null;
         var currentYear = timeProvider.GetUtcNow().GetComplianceYear();
-        var isObligationsPage = page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial;
-        if (isObligationsPage)
+        var isPast = (int? y) => y <= ObligationYearOptions.CsocUnavailablePastYear;
+
+        if (page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial)
         {
             // The CDP obligations pages fail without a year, so one is always sent. With multi-year obligations off,
             // the Azure pages show the current year whatever past year is asked for.
             year ??= savedYear;
-            if (year is null || (!isMultiYear && year <= ObligationYearOptions.CsocUnavailablePastYear))
+            if (year is null || (!isMultiYear && isPast(year)))
             {
                 year = currentYear;
             }
@@ -243,22 +239,34 @@ public class RedirectToCdpFilter(
             year = currentYear;
         }
 
-        var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
+        if (isMultiYear)
+        {
+            return year;
+        }
 
         // With multi-year obligations off, the Azure PRN pages ignore the year, so a past one is not passed on.
-        var isPrnPage = page is CdpPage.PrnList or CdpPage.Prn;
-        if (isPrnPage && !isMultiYear && year <= ObligationYearOptions.CsocUnavailablePastYear)
+        if (page is CdpPage.PrnList or CdpPage.Prn && isPast(year))
         {
-            year = null;
+            return null;
         }
 
         // The CDP download is for one year, and with multi-year obligations off the Azure pages show the current one.
-        if (page is CdpPage.PrnsCsv && !isMultiYear && (year is null || year <= ObligationYearOptions.CsocUnavailablePastYear))
-        {
-            year = currentYear;
-        }
+        return page is CdpPage.PrnsCsv && (year is null || isPast(year)) ? currentYear : year;
+    }
 
-        var showsPastYearAsRecord = isObligationsPage || isPrnPage || page is CdpPage.PrnsCsv;
+    private RedirectResult? GetCdpRedirect(
+        ActionExecutingContext context,
+        Organisation organisation,
+        RegistrationSession? registrationSession,
+        bool isMultiYear,
+        int? savedYear)
+    {
+        var routeValues = context.RouteData.Values;
+        var year = ResolveYear(context.HttpContext.Request, isMultiYear, savedYear);
+        var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
+
+        var showsPastYearAsRecord =
+            page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial or CdpPage.PrnList or CdpPage.Prn or CdpPage.PrnsCsv;
 
         var target = page switch
         {

@@ -117,7 +117,7 @@ public class RedirectToCdpAttributeTests
     {
         var attribute = new RedirectToCdpAttribute(CdpPage.Obligations);
 
-        attribute.ImplementationType.Should().Be(typeof(RedirectToCdpFilter));
+        attribute.ImplementationType.Should().Be<RedirectToCdpFilter>();
         attribute.Order.Should().BeLessThan(new RequestedObligationYearAttribute().Order);
     }
 
