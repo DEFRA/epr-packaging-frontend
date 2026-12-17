@@ -233,6 +233,18 @@
       "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
+      "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_start_of_sentence",
+      "resourceFile": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx",
+      "resourceKey": "regulator_start_of_sentence",
+      "pageId": "csoc-prn-obligations-home",
+      "route": "/report-data/manage-your-recycling-obligations",
+      "section": "Status card headings, body text, regulator names and action buttons.",
+      "english": "The Regulator",
+      "welsh": "Rheoleiddiwr",
+      "figmaUrl": "",
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+    },
+    {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_england_start_of_sentence",
       "resourceFile": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx",
       "resourceKey": "regulator_england_start_of_sentence",

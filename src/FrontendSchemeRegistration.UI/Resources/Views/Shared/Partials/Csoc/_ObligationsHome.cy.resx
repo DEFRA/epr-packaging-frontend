@@ -69,6 +69,9 @@
   <data name="regulator" xml:space="preserve">
     <value>Rheoleiddiwr</value>
   </data>
+  <data name="regulator_start_of_sentence" xml:space="preserve">
+    <value>Rheoleiddiwr</value>
+  </data>
   <data name="regulator_england_start_of_sentence" xml:space="preserve">
     <value>Asiantaeth yr Amgylchedd</value>
   </data>

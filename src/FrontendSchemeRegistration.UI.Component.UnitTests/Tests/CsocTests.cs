@@ -183,8 +183,10 @@ public class CsocTests
     [TestCase(2, Language.Welsh, "Asiantaeth Amgylchedd Gogledd Iwerddon", "Asiantaeth Amgylchedd Gogledd Iwerddon")]
     [TestCase(3, Language.Welsh, "Asiantaeth Diogelu Amgylchedd yr Alban", "Asiantaeth Diogelu Amgylchedd yr Alban")]
     [TestCase(4, Language.Welsh, "Cyfoeth Naturiol Cymru", "Cyfoeth Naturiol Cymru")]
+    [TestCase(null, Language.English, "", "The Regulator")]
+    [TestCase(null, Language.Welsh, "", "Rheoleiddiwr")]
     public async Task WhenDeclarationCancelled_ShouldNameTheRegulatorOfTheOrganisationsNation(
-        int nationId,
+        int? nationId,
         string language,
         string regulatorName,
         string regulatorNameAtStartOfSentence)
@@ -207,7 +209,11 @@ public class CsocTests
             @"\s+",
             " ");
 
-        content.Should().MatchRegex($":\\s*{System.Text.RegularExpressions.Regex.Escape(regulatorName)}\\s*</p>");
+        if (nationId is not null)
+        {
+            content.Should().MatchRegex($":\\s*{System.Text.RegularExpressions.Regex.Escape(regulatorName)}\\s*</p>");
+        }
+
         content.Should().NotContain("Environment Agency (");
         content.Should().NotContain("Asiantaeth yr Amgylchedd (");
         var cancelledSentence = language == Language.Welsh
