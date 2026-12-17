@@ -130,15 +130,15 @@
 	  <value>Rheoleiddiwr</value>
   </data>
   <data name="regulator_england" xml:space="preserve">
-	  <value>Asiantaeth yr Amgylchedd (Lloegr)</value>
+	  <value>Asiantaeth yr Amgylchedd</value>
   </data>
   <data name="regulator_northern_ireland" xml:space="preserve">
-	  <value>Asiantaeth yr Amgylchedd (Gogledd Iwerddon)</value>
+	  <value>Asiantaeth Amgylchedd Gogledd Iwerddon</value>
   </data>
   <data name="regulator_scotland" xml:space="preserve">
-	  <value>Asiantaeth yr Amgylchedd (Yr Alban)</value>
+	  <value>Asiantaeth Diogelu Amgylchedd yr Alban</value>
   </data>
   <data name="regulator_wales" xml:space="preserve">
-	  <value>Asiantaeth yr Amgylchedd (Cymru)</value>
+	  <value>Cyfoeth Naturiol Cymru</value>
   </data>
 </root>

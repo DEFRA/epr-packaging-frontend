@@ -69,16 +69,16 @@
   <data name="regulator" xml:space="preserve">
     <value>Rheoleiddiwr</value>
   </data>
-  <data name="regulator_england" xml:space="preserve">
-    <value>Asiantaeth yr Amgylchedd (Lloegr)</value>
+  <data name="regulator_england_start_of_sentence" xml:space="preserve">
+    <value>Asiantaeth yr Amgylchedd</value>
   </data>
-    <data name="regulator_northern_ireland" xml:space="preserve">
-    <value>Asiantaeth yr Amgylchedd (Gogledd Iwerddon)</value>
+  <data name="regulator_scotland_start_of_sentence" xml:space="preserve">
+    <value>Asiantaeth Diogelu Amgylchedd yr Alban</value>
   </data>
-    <data name="regulator_scotland" xml:space="preserve">
-    <value>Asiantaeth yr Amgylchedd (Yr Alban)</value>
+  <data name="regulator_wales_start_of_sentence" xml:space="preserve">
+    <value>Cyfoeth Naturiol Cymru</value>
   </data>
-    <data name="regulator_wales" xml:space="preserve">
-    <value>Asiantaeth yr Amgylchedd (Cymru)</value>
+  <data name="regulator_northern_ireland_start_of_sentence" xml:space="preserve">
+    <value>Asiantaeth Amgylchedd Gogledd Iwerddon</value>
   </data>
 </root>

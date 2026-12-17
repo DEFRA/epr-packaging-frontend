@@ -130,15 +130,15 @@
     <value>Regulator</value>
   </data>
   <data name="regulator_england" xml:space="preserve">
-    <value>Environment Agency (England)</value>
+    <value>Environment Agency</value>
   </data>
   <data name="regulator_northern_ireland" xml:space="preserve">
-    <value>Environment Agency (Northern Ireland)</value>
+    <value>Northern Ireland Environment Agency</value>
   </data>
   <data name="regulator_scotland" xml:space="preserve">
-    <value>Environment Agency (Scotland)</value>
+    <value>Scottish Environment Protection Agency</value>
   </data>
   <data name="regulator_wales" xml:space="preserve">
-    <value>Environment Agency (Wales)</value>
+    <value>Natural Resources Wales</value>
   </data>
 </root>

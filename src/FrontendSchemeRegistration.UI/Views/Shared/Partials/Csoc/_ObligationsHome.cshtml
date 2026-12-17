@@ -24,12 +24,12 @@
         _ => "submit"
     };
 
-    var regulator = Localizer[Model.NationId switch
+    var regulatorAtStartOfSentence = Localizer[Model.NationId switch
     {
-        (int)Nation.England => "regulator_england",
-        (int)Nation.Scotland => "regulator_scotland",
-        (int)Nation.Wales => "regulator_wales",
-        (int)Nation.NorthernIreland => "regulator_northern_ireland",
+        (int)Nation.England => "regulator_england_start_of_sentence",
+        (int)Nation.Scotland => "regulator_scotland_start_of_sentence",
+        (int)Nation.Wales => "regulator_wales_start_of_sentence",
+        (int)Nation.NorthernIreland => "regulator_northern_ireland_start_of_sentence",
         _ => "regulator"
     }];
 
@@ -39,7 +39,7 @@
             <div class="govuk-card-body">
 
                 <h3 class="govuk-heading-m">@Localizer[$"{statusKey}_heading_{actorKey}"]</h3>
-                <p class="govuk-body">@Localizer[$"{statusKey}_paragraph_{actorKey}", regulator.Value, complianceYear.ToString(), Model.SubmissionDeadline]</p>
+                <p class="govuk-body">@Localizer[$"{statusKey}_paragraph_{actorKey}", regulatorAtStartOfSentence.Value, complianceYear.ToString(), Model.SubmissionDeadline]</p>
                 @{
                     var showAction = Model.WasteObligationsBaseAddress is not null
                         && (statusKey == "submitted" || Model.IsApprovedUser);

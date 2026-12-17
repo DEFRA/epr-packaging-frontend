@@ -167,8 +167,8 @@
       "pageId": "prns-obligations-home-no-obligations",
       "route": "/report-data/manage-your-recycling-obligations",
       "section": "Shared partial for producer and regulator, shown on Manage obligations page header.",
-      "english": "Environment Agency (England)",
-      "welsh": "Asiantaeth yr Amgylchedd (Lloegr)",
+      "english": "Environment Agency",
+      "welsh": "Asiantaeth yr Amgylchedd",
       "figmaUrl": "https://www.figma.com/design/T6jnQSPgRrAAYGSykX5Fca/Multi-year-and-Dec-Waste?node-id=1915-112595",
       "context": "\nShared partial for producer and regulator, shown on Manage obligations page header.\nFeature flag(s): ShowPrn, ShowMultiYearObligations"
     },
@@ -179,8 +179,8 @@
       "pageId": "prns-obligations-home-no-obligations",
       "route": "/report-data/manage-your-recycling-obligations",
       "section": "Shared partial for producer and regulator, shown on Manage obligations page header.",
-      "english": "Environment Agency (Northern Ireland)",
-      "welsh": "Asiantaeth yr Amgylchedd (Gogledd Iwerddon)",
+      "english": "Northern Ireland Environment Agency",
+      "welsh": "Asiantaeth Amgylchedd Gogledd Iwerddon",
       "figmaUrl": "https://www.figma.com/design/T6jnQSPgRrAAYGSykX5Fca/Multi-year-and-Dec-Waste?node-id=1915-112595",
       "context": "\nShared partial for producer and regulator, shown on Manage obligations page header.\nFeature flag(s): ShowPrn, ShowMultiYearObligations"
     },
@@ -191,8 +191,8 @@
       "pageId": "prns-obligations-home-no-obligations",
       "route": "/report-data/manage-your-recycling-obligations",
       "section": "Shared partial for producer and regulator, shown on Manage obligations page header.",
-      "english": "Environment Agency (Scotland)",
-      "welsh": "Asiantaeth yr Amgylchedd (Yr Alban)",
+      "english": "Scottish Environment Protection Agency",
+      "welsh": "Asiantaeth Diogelu Amgylchedd yr Alban",
       "figmaUrl": "https://www.figma.com/design/T6jnQSPgRrAAYGSykX5Fca/Multi-year-and-Dec-Waste?node-id=1915-112595",
       "context": "\nShared partial for producer and regulator, shown on Manage obligations page header.\nFeature flag(s): ShowPrn, ShowMultiYearObligations"
     },
@@ -203,8 +203,8 @@
       "pageId": "prns-obligations-home-no-obligations",
       "route": "/report-data/manage-your-recycling-obligations",
       "section": "Shared partial for producer and regulator, shown on Manage obligations page header.",
-      "english": "Environment Agency (Wales)",
-      "welsh": "Asiantaeth yr Amgylchedd (Cymru)",
+      "english": "Natural Resources Wales",
+      "welsh": "Cyfoeth Naturiol Cymru",
       "figmaUrl": "https://www.figma.com/design/T6jnQSPgRrAAYGSykX5Fca/Multi-year-and-Dec-Waste?node-id=1915-112595",
       "context": "\nShared partial for producer and regulator, shown on Manage obligations page header.\nFeature flag(s): ShowPrn, ShowMultiYearObligations"
     },

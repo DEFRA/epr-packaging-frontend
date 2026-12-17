@@ -173,6 +173,49 @@ public class CsocTests
         content.Should().Contain("Submit your certificate of compliance");
     }
 
+    // The regulator is named as the Waste Obligations service names it: the plain name in the "Regulator" line, and
+    // the name with "The" in front of it (except Natural Resources Wales and Welsh) at the start of a sentence.
+    [TestCase(1, Language.English, "Environment Agency", "The Environment Agency")]
+    [TestCase(2, Language.English, "Northern Ireland Environment Agency", "The Northern Ireland Environment Agency")]
+    [TestCase(3, Language.English, "Scottish Environment Protection Agency", "The Scottish Environment Protection Agency")]
+    [TestCase(4, Language.English, "Natural Resources Wales", "Natural Resources Wales")]
+    [TestCase(1, Language.Welsh, "Asiantaeth yr Amgylchedd", "Asiantaeth yr Amgylchedd")]
+    [TestCase(2, Language.Welsh, "Asiantaeth Amgylchedd Gogledd Iwerddon", "Asiantaeth Amgylchedd Gogledd Iwerddon")]
+    [TestCase(3, Language.Welsh, "Asiantaeth Diogelu Amgylchedd yr Alban", "Asiantaeth Diogelu Amgylchedd yr Alban")]
+    [TestCase(4, Language.Welsh, "Cyfoeth Naturiol Cymru", "Cyfoeth Naturiol Cymru")]
+    public async Task WhenDeclarationCancelled_ShouldNameTheRegulatorOfTheOrganisationsNation(
+        int nationId,
+        string language,
+        string regulatorName,
+        string regulatorNameAtStartOfSentence)
+    {
+        SetUp(
+            csocEnabled: true,
+            obligationData: WebApiOptions.ObligationDataType.Mixed,
+            complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Cancelled);
+        await Context.Client.AuthenticateDefaultUser();
+
+        var sessionStore = Context.GetSessionStore();
+        SetSession(sessionStore, ServiceRoleConstants.Approved, nationId);
+        sessionStore.Session.Set(Language.SessionLanguageKey, Encoding.UTF8.GetBytes(language));
+
+        var response = await Context.Client.GetAsync("/report-data/manage-your-recycling-obligations");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var content = System.Text.RegularExpressions.Regex.Replace(
+            await response.Content.ReadAsStringAsync(),
+            @"\s+",
+            " ");
+
+        content.Should().MatchRegex($":\\s*{System.Text.RegularExpressions.Regex.Escape(regulatorName)}\\s*</p>");
+        content.Should().NotContain("Environment Agency (");
+        content.Should().NotContain("Asiantaeth yr Amgylchedd (");
+        var cancelledSentence = language == Language.Welsh
+            ? $"Mae {regulatorNameAtStartOfSentence} wedi canslo eich"
+            : $"{regulatorNameAtStartOfSentence} cancelled your";
+        content.Should().Contain($">{cancelledSentence}");
+    }
+
     [TearDown]
     public void TearDown()
     {
@@ -198,7 +241,7 @@ public class CsocTests
             });
     }
 
-    private static void SetSession(SessionStore sessionStore, string serviceRole)
+    private static void SetSession(SessionStore sessionStore, string serviceRole, int? nationId = null)
     {
         sessionStore.Session.Set(nameof(FrontendSchemeRegistrationSession),
             Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new FrontendSchemeRegistrationSession
@@ -211,7 +254,8 @@ public class CsocTests
                         new Organisation
                         {
                             Id = TestOrganisationId,
-                            OrganisationRole = "Producer"
+                            OrganisationRole = "Producer",
+                            NationId = nationId
                         }
                     ]
                 },
