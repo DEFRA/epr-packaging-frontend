@@ -37,7 +37,10 @@ public class CdpPageUrlTests
     {
         var url = CsocHelper.GetCdpPageUrl(BaseAddress, Producer, null, page, year, material, id);
 
-        url.Should().Be(BaseAddress.TrimEnd('/') + string.Format(expectedPath, OrganisationId));
+        var expectedUrl = BaseAddress.TrimEnd('/') + string.Format(expectedPath, OrganisationId);
+
+        // Every link to Waste Obligations says the language, English included.
+        url.Should().Be(expectedUrl + (expectedUrl.Contains('?') ? "&lang=en" : "?lang=en"));
     }
 
     [Test]
@@ -51,7 +54,7 @@ public class CdpPageUrlTests
 
         var url = CsocHelper.GetCdpPageUrl(BaseAddress, ComplianceScheme, registrationSession, CdpPage.Obligations, 2027, null, null);
 
-        url.Should().Be($"https://obligations.example/cso/{schemeId}/obligations?year=2027");
+        url.Should().Be($"https://obligations.example/cso/{schemeId}/obligations?year=2027&lang=en");
     }
 
     [Test]
@@ -62,6 +65,30 @@ public class CdpPageUrlTests
         var url = CsocHelper.GetCdpPageUrl(BaseAddress, Producer, null, CdpPage.Obligations, 2027, null, null);
 
         url.Should().Be($"https://obligations.example/producer/{OrganisationId}/obligations?year=2027&lang=cy");
+    }
+
+    [TestCase("en")]
+    [TestCase("en-GB")]
+    [TestCase("fr")]
+    public void GetCdpPageUrl_SendsEnglish_WhenTheLanguageIsNotWelsh(string culture)
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+        var url = CsocHelper.GetCdpPageUrl(BaseAddress, Producer, null, CdpPage.Obligations, 2027, null, null);
+
+        url.Should().Be($"https://obligations.example/producer/{OrganisationId}/obligations?year=2027&lang=en");
+    }
+
+    [Test]
+    public void GetChooseObligationYearUrl_SendsTheLanguage_InEnglishAndWelsh()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en-GB");
+        CsocHelper.GetChooseObligationYearUrl(BaseAddress, Producer, null)
+            .Should().Be($"https://obligations.example/producer/{OrganisationId}/obligations/choose-year?lang=en");
+
+        CultureInfo.CurrentUICulture = new CultureInfo("cy-GB");
+        CsocHelper.GetChooseObligationYearUrl(BaseAddress, Producer, null)
+            .Should().Be($"https://obligations.example/producer/{OrganisationId}/obligations/choose-year?lang=cy");
     }
 
     [TestCase(null)]

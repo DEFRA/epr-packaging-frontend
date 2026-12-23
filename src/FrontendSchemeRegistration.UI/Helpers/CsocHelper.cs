@@ -274,14 +274,14 @@ public static class CsocHelper
             return url;
         }
 
+        // Waste Obligations keeps the language in the session, so every link to it says which language to use,
+        // English included. Without it, an English visit could keep showing a Welsh session.
         var locale = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        var language = string.Equals(locale, Language.Welsh, StringComparison.OrdinalIgnoreCase)
+            ? Language.Welsh
+            : Language.English;
 
-        if (!string.Equals(locale, Language.Welsh, StringComparison.OrdinalIgnoreCase))
-        {
-            return url;
-        }
-
-        return QueryHelpers.AddQueryString(url, "lang", Language.Welsh);
+        return QueryHelpers.AddQueryString(url, "lang", language);
     }
 
     public static string? GetWasteObligationsClearSessionUrl(string? wasteObligationsBaseAddress)
