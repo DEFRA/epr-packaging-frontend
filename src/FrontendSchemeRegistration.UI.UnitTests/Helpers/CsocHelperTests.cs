@@ -45,7 +45,7 @@ public class CsocHelperTests
         result?.SubmissionDeadline.Should().BeAfter(now);
         result?.ComplianceYear.Should().Be(now.GetComplianceYear());
         result?.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={now.GetComplianceYear()}");
+            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={now.GetComplianceYear()}&lang=en");
     }
 
     [TestCase("2026-12-01", 2027)]
@@ -72,7 +72,7 @@ public class CsocHelperTests
         result!.ComplianceYear.Should().Be(complianceYear);
         result.SubmissionDeadline.Should().Be(new DateTime(complianceYear + 1, 1, 31));
         result.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={complianceYear}");
+            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={complianceYear}&lang=en");
     }
 
     [TestCase("2027-01-31T23:00:00", 2026, false)]
@@ -190,7 +190,7 @@ public class CsocHelperTests
 
         result.Should().NotBeNull();
         result?.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/cso/{complianceSchemeId}/compliance/statement?year={now.GetComplianceYear()}");
+            .Be($"https://understanding-obligations/cso/{complianceSchemeId}/compliance/statement?year={now.GetComplianceYear()}&lang=en");
     }
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
@@ -231,7 +231,7 @@ public class CsocHelperTests
 
         result.Should().NotBeNull();
         result?.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/cso/{complianceSchemeId}/compliance/statement/{complianceDeclarationId}");
+            .Be($"https://understanding-obligations/cso/{complianceSchemeId}/compliance/statement/{complianceDeclarationId}?lang=en");
     }
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
@@ -263,7 +263,7 @@ public class CsocHelperTests
 
         result.Should().NotBeNull();
         result?.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate/{complianceDeclarationId}");
+            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate/{complianceDeclarationId}?lang=en");
     }
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
@@ -294,7 +294,7 @@ public class CsocHelperTests
 
         result.Should().NotBeNull();
         result?.WasteObligationsBaseAddress.Should()
-            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={now.GetComplianceYear()}");
+            .Be($"https://understanding-obligations/producer/{organisationId}/compliance/certificate?year={now.GetComplianceYear()}&lang=en");
     }
 
     [Test]
@@ -409,7 +409,7 @@ public class CsocHelperTests
             });
 
         result.Should().NotBeNull();
-        result?.WasteObligationsBaseAddress.Should().Be("https://understanding-obligations");
+        result?.WasteObligationsBaseAddress.Should().Be("https://understanding-obligations?lang=en");
     }
 
     [TestCase(null, null)]
@@ -572,7 +572,7 @@ public class CsocHelperTests
             },
             null);
 
-        result.Should().Be($"https://understanding-obligations/producer/{organisationId}/obligations/choose-year");
+        result.Should().Be($"https://understanding-obligations/producer/{organisationId}/obligations/choose-year?lang=en");
     }
 
     [Test]
@@ -592,7 +592,7 @@ public class CsocHelperTests
                 SelectedComplianceScheme = new ComplianceSchemeDto { Id = complianceSchemeId }
             });
 
-        result.Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/obligations/choose-year");
+        result.Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/obligations/choose-year?lang=en");
     }
 
     [Test]
@@ -609,7 +609,7 @@ public class CsocHelperTests
             },
             new RegistrationSession());
 
-        result.Should().Be($"https://understanding-obligations/cso/{organisationId}/obligations/choose-year");
+        result.Should().Be($"https://understanding-obligations/cso/{organisationId}/obligations/choose-year?lang=en");
     }
 
     [Test]
@@ -647,7 +647,7 @@ public class CsocHelperTests
             prnId,
             2026);
 
-        result.Should().Be($"https://understanding-obligations/producer/{organisationId}/prns/{prnId}?year=2026");
+        result.Should().Be($"https://understanding-obligations/producer/{organisationId}/prns/{prnId}?year=2026&lang=en");
     }
 
     [Test]
@@ -670,7 +670,7 @@ public class CsocHelperTests
             prnId,
             2025);
 
-        result.Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/prns/{prnId}?year=2025");
+        result.Should().Be($"https://understanding-obligations/cso/{complianceSchemeId}/prns/{prnId}?year=2025&lang=en");
     }
 
     [Test]
