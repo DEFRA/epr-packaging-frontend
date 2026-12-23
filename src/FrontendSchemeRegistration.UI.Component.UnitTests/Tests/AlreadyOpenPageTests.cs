@@ -36,11 +36,11 @@ public class AlreadyOpenPageTests
 
         var page = await SubmitAndFollow(form, new() { { "ExternalId", NoteId } });
 
-        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}\">");
+        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}?lang=en\">");
     }
 
-    [TestCase("2025", "/obligations/compliance-record?year=2025\">")]
-    [TestCase("2026", "/obligations?year=2026\">")]
+    [TestCase("2025", "/obligations/compliance-record?year=2025&amp;lang=en\">")]
+    [TestCase("2026", "/obligations?year=2026&amp;lang=en\">")]
     public async Task ChoosingAYear_ForwardsToTheCdpPageForThatYear(string year, string cdpPage)
     {
         await SetUp();
@@ -59,7 +59,7 @@ public class AlreadyOpenPageTests
             PagePaths.Prns.BeforeAskToAcceptMany,
             new() { { "Prns[0].ExternalId", NoteId }, { "Prns[0].IsSelected", "true" } });
 
-        page.Should().Contain(ForwardToCdp).And.Contain("/prns\">");
+        page.Should().Contain(ForwardToCdp).And.Contain("/prns?lang=en\">");
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class AlreadyOpenPageTests
 
         var page = await SubmitAndFollow($"{PagePaths.Prns.AskToChooseAcceptanceYear}/{NoteId}", new() { { "SelectedYear", "2026" } });
 
-        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}\">");
+        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}?lang=en\">");
     }
 
     [TestCase(PagePaths.Prns.BeforeAskToAcceptMany, NoteId, Description = "no note selected")]
@@ -80,7 +80,7 @@ public class AlreadyOpenPageTests
 
         var page = await SubmitAndFollow(form, new() { { "Prns[0].ExternalId", noteId }, { "Prns[0].IsSelected", "false" } });
 
-        page.Should().Contain(ForwardToCdp).And.Contain("/prns\">");
+        page.Should().Contain(ForwardToCdp).And.Contain("/prns?lang=en\">");
     }
 
     [TestCase(PagePaths.UpdateCookieAcceptance)]
@@ -92,7 +92,7 @@ public class AlreadyOpenPageTests
 
         var page = await SubmitAndFollow($"{form.TrimStart('/')}?returnUrl={openPage}", new() { { "cookies", "accept" } });
 
-        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}\">");
+        page.Should().Contain(ForwardToCdp).And.Contain($"/prns/{NoteId}?lang=en\">");
     }
 
     [Test]

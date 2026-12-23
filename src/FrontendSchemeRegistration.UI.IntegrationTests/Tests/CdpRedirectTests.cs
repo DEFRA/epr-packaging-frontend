@@ -59,13 +59,16 @@ public class CdpRedirectTests(string organisationRole) : TestBase
 
         response.Should().HaveStatusCode(HttpStatusCode.Found);
         var location = response.Headers.Location!.ToString();
+
+        // Every link to Waste Obligations says the language, English included.
+        var expectedCdpPage = cdpPage + (cdpPage.Contains('?') ? "&lang=en" : "?lang=en");
         if (organisationRole == OrganisationRoles.ComplianceScheme)
         {
-            location.Should().Be($"{CdpBaseAddress}/cso/{Accounts.ComplianceSchemeId}{cdpPage}");
+            location.Should().Be($"{CdpBaseAddress}/cso/{Accounts.ComplianceSchemeId}{expectedCdpPage}");
         }
         else
         {
-            location.Should().MatchRegex($"^{CdpBaseAddress}/producer/[0-9a-f-]{{36}}/").And.EndWith(cdpPage);
+            location.Should().MatchRegex($"^{CdpBaseAddress}/producer/[0-9a-f-]{{36}}/").And.EndWith(expectedCdpPage);
         }
     }
 }

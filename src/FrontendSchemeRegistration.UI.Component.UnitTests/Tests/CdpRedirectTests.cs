@@ -41,7 +41,7 @@ public class CdpRedirectTests
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         response.Headers.Location!.ToString().Should()
             .MatchRegex("^https://understanding-obligations/producer/[0-9a-f-]{36}/")
-            .And.EndWith(cdpPage);
+            .And.EndWith(cdpPage + (cdpPage.Contains('?') ? "&lang=en" : "?lang=en"));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class CdpRedirectTests
         response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
         (await response.Content.ReadAsStringAsync()).Should()
             .Contain("<meta http-equiv=\"refresh\" content=\"0;url=https://understanding-obligations/producer/")
-            .And.Contain("/prns\">");
+            .And.Contain("/prns?lang=en\">");
     }
 
     [Test]
@@ -114,7 +114,7 @@ public class CdpRedirectTests
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         response.Headers.Location!.ToString().Should()
-            .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations?year=2027");
+            .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations?year=2027&lang=en");
     }
 
     [Test]
@@ -127,7 +127,7 @@ public class CdpRedirectTests
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         response.Headers.Location!.ToString().Should()
-            .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations?year=2027");
+            .Be($"https://understanding-obligations/cso/{Accounts.ComplianceSchemeId}/obligations?year=2027&lang=en");
     }
 
     [Test]
