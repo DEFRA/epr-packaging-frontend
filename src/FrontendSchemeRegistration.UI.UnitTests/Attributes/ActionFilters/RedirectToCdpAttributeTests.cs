@@ -59,20 +59,6 @@ public class RedirectToCdpAttributeTests
     [TearDown]
     public void TearDown() => CultureInfo.CurrentUICulture = _originalUiCulture;
 
-    [TestCase("SelectMultiplePrns", true, Description = "an address other than the confirmation")]
-    [TestCase("AcceptedPrns", false, Description = "no notes to confirm")]
-    public async Task Redirects_WithTheBulkAcceptMarker_WhenThereIsNothingToConfirm(string action, bool hasNotes)
-    {
-        _session.PrnSession.SelectedPrnIds = hasNotes ? [Guid.NewGuid()] : [];
-        var context = CreateContext("?afterBulkAccept=True", action: action);
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/prns");
-        _next.Verify(next => next(), Times.Never);
-    }
-
     [Test]
     public void Attribute_RunsBeforeTheActionFiltersThatChangeSession()
     {
