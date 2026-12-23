@@ -1,4 +1,4 @@
-﻿@using FrontendSchemeRegistration.UI.Controllers.Prns
+@using FrontendSchemeRegistration.UI.Controllers.Prns
 @inject IStringLocalizer<PrnDataResources> PrnDataLocalizer
 
 @{
@@ -15,7 +15,7 @@
             </p>
             <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible">
 
-            @Html.ActionLink(Localizer["manage_your_recycling_obligations"].Value, nameof(PrnsObligationController.ObligationsHome), "PrnsObligation",
+            @Html.ActionLink(Localizer["manage_your_recycling_obligations"].Value, nameof(PrnsRedirectController.ObligationsHome), "PrnsRedirect",
                      null,
                      new
                      {

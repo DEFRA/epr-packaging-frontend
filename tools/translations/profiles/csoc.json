@@ -34,26 +34,6 @@
       ]
     },
     {
-      "id": "csoc-prn-obligations-home",
-      "fileName": "02-csoc-prn-obligations-home.xlsx",
-      "route": "/report-data/manage-your-recycling-obligations",
-      "view": "src/FrontendSchemeRegistration.UI/Views/PrnsObligation/ObligationsHome.cshtml",
-      "figmaUrl": null,
-      "notes": "Manage recycling obligations page: CSoC status card.",
-      "featureFlags": [
-        "ShowPrn"
-      ],
-      "appSettings": {
-        "Csoc:WasteObligationsBaseAddress": "Base address used by CsocHelper to build certificate or statement links."
-      },
-      "resources": [
-        {
-          "source": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx",
-          "section": "Status card headings, body text, regulator names and action buttons."
-        }
-      ]
-    },
-    {
       "id": "csoc-producer-account-home",
       "fileName": "03-csoc-producer-account-home.xlsx",
       "route": "/report-data/home-self-managed",

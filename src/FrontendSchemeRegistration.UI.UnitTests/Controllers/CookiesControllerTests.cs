@@ -1,4 +1,4 @@
-﻿namespace FrontendSchemeRegistration.UI.UnitTests.Controllers;
+namespace FrontendSchemeRegistration.UI.UnitTests.Controllers;
 
 using Application.Constants;
 using Application.Options;
@@ -267,29 +267,4 @@ public class CookiesControllerTests
         result.Should().BeOfType(typeof(LocalRedirectResult));
     }
 
-    [TestCase("/report-data/accepted-prns", "/report-data/accepted-prns?afterSubmit=True&afterBulkAccept=True")]
-    [TestCase("/report-data/accepted-prns?x=1", "/report-data/accepted-prns?x=1&afterSubmit=True&afterBulkAccept=True")]
-    [TestCase("/report-data/accepted-prns/", "/report-data/accepted-prns/?afterSubmit=True&afterBulkAccept=True")]
-    [TestCase("/report-data/view-awaiting-acceptance-alt", "/report-data/view-awaiting-acceptance-alt?afterSubmit=True")]
-    public async Task UpdateAcceptance_KeepsTheBulkAcceptConfirmation_WhenRedirectingToCdp(string returnUrl, string expected)
-    {
-        _systemUnderTest.TempData = new TempDataDictionary(_httpContextMock.Object, Mock.Of<ITempDataProvider>());
-        _httpContextMock.Setup(ctx => ctx.Request.Cookies).Returns(Mock.Of<IRequestCookieCollection>());
-        var responseCookiesMock = new Mock<IResponseCookies>();
-        responseCookiesMock.SetReturnsDefault(responseCookiesMock.Object);
-        _httpContextMock.Setup(ctx => ctx.Response.Cookies).Returns(responseCookiesMock.Object);
-
-        var result = await _systemUnderTest.UpdateAcceptance(returnUrl, "accept");
-
-        result.Url.Should().Be(expected);
-    }
-
-    [TestCase("/report-data/test?p=1&afterSubmit=True")]
-    public async Task AcknowledgeAcceptance_MarksTheReturnAddress(string expected)
-    {
-
-        var result = await _systemUnderTest.AcknowledgeAcceptance("/report-data/test?p=1");
-
-        result.Url.Should().Be(expected);
-    }
 }

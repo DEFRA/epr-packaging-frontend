@@ -169,7 +169,6 @@ public class ComplianceSchemeLandingControllerTests
             _notificationServiceMock.Object,
             _resubmissionApplicationService.Object,
             _nullLogger,
-            _featureManagerMock.Object,
             _testTimeProvider,
             new OptionsWrapper<CsocOptions>(_csocOptions),
             _webApiGatewayClientMock.Object)

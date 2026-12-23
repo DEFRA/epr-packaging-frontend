@@ -29,7 +29,6 @@ public class ComplianceSchemeLandingController(
     INotificationService notificationService,
     IResubmissionApplicationService resubmissionApplicationService,
     ILogger<ComplianceSchemeLandingController> logger,
-    IFeatureManager featureManager,
     TimeProvider timeProvider,
     IOptions<CsocOptions> csocOptions,
     IWebApiGatewayClient webApiGatewayClient)

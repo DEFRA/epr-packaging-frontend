@@ -21,23 +21,7 @@ public class RequestedObligationYearTests
 
     public static IEnumerable<string> RedirectingPages()
     {
-        yield return PagePaths.Prns.ObligationsHome;
-        yield return PagePaths.Prns.ChooseYear;
-        yield return PagePaths.Prns.ObligationPerMaterial + "/plastic";
         yield return PagePaths.Prns.Search;
-        yield return PagePaths.Prns.ShowAwaitingAcceptance;
-        yield return PagePaths.Prns.ShowSelected + "/" + PrnId;
-        yield return PagePaths.Prns.AskToChooseAcceptanceYear + "/" + PrnId;
-        yield return PagePaths.Prns.AskToAccept + "/" + PrnId;
-        yield return PagePaths.Prns.Accepted + "/" + AcceptedPrnId;
-        yield return PagePaths.Prns.AskToAcceptMany;
-        yield return PagePaths.Prns.AcceptedMany;
-        yield return PagePaths.Prns.AskToReject + "/" + PrnId;
-        yield return PagePaths.Prns.Rejected + "/" + AcceptedPrnId;
-        yield return PagePaths.Prns.ConfirmAccept;
-        yield return PagePaths.Prns.BeforeAskToAcceptMany;
-        yield return PagePaths.Prns.ConfirmAcceptMany;
-        yield return PagePaths.Prns.ConfirmReject;
     }
 
     [TestCaseSource(nameof(RedirectingPages))]
@@ -61,23 +45,10 @@ public class RequestedObligationYearTests
         await Context.Client.AuthenticateDefaultUser();
         SetSession(Context.GetSessionStore(), selectedObligationYear: null);
 
-        var response = await Context.Client.GetAsync($"{BasePath}{PagePaths.Prns.ObligationsHome}?year={year}");
+        var response = await Context.Client.GetAsync($"{BasePath}{PagePaths.Prns.Search}?year={year}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         response.Headers.Location!.OriginalString.Should().Be(CertificatePath);
-    }
-
-    [Test]
-    public async Task Get_WhenYearQueryIs2025_SelectsTheCertificateYearForTheSession()
-    {
-        SetUp(showMultiYearObligations: true);
-        await Context.Client.AuthenticateDefaultUser();
-        SetSession(Context.GetSessionStore(), selectedObligationYear: 2026);
-
-        await Context.Client.GetAsync($"{BasePath}{PagePaths.Prns.Search}?year=2025");
-        var certificateResponse = await Context.Client.GetAsync(CertificatePath);
-
-        certificateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [TestCaseSource(nameof(RedirectingPages))]
@@ -102,19 +73,6 @@ public class RequestedObligationYearTests
         var response = await Context.Client.GetAsync($"{BasePath}{page}?year=2025");
 
         response.Headers.Location?.OriginalString.Should().NotBe(CertificatePath);
-    }
-
-    [Test]
-    public async Task Get_WhenYearQueryIs2025_OnCsvDownload_DoesNotRedirect()
-    {
-        SetUp(showMultiYearObligations: true);
-        await Context.Client.AuthenticateDefaultUser();
-        SetSession(Context.GetSessionStore(), selectedObligationYear: null);
-
-        var response = await Context.Client.GetAsync($"{BasePath}{PagePaths.Prns.DownloadAllPRNsAndPERNs}?year=2025");
-
-        response.Headers.Location.Should().BeNull();
-        response.StatusCode.Should().NotBe(HttpStatusCode.Redirect);
     }
 
     private void SetUp(bool showMultiYearObligations)

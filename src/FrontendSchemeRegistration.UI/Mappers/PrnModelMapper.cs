@@ -1,4 +1,4 @@
-﻿namespace FrontendSchemeRegistration.UI.Mappers;
+namespace FrontendSchemeRegistration.UI.Mappers;
 
 using Application.Constants;
 using Application.DTOs.Prns;
@@ -38,28 +38,8 @@ public class PrnModelMapper : Profile
                 opt => opt.MapFrom(src => src.IsExport ? PrnConstants.PernText : PrnConstants.PrnText))
             ;
 
-        CreateMap<PrnModel, PrnViewModel>()
-            .IncludeBase<PrnModel, BasePrnViewModel>()
-            .ForMember(dest => dest.ReproccessingSiteAddress,
-                opt => opt.MapFrom(src => src.ReprocessingSite))
-            .ForMember(dest => dest.AuthorisedBy,
-                opt => opt.MapFrom(src => src.PrnSignatory))
-            .ForMember(dest => dest.NameOfProducerOrComplianceScheme,
-                opt => opt.MapFrom(src => src.OrganisationName))
-            .ForMember(dest => dest.Position,
-                opt => opt.MapFrom(src => src.PrnSignatoryPosition ?? string.Empty))
-            .ForMember(dest => dest.RecyclingProcess,
-                opt => opt.MapFrom(src => src.ProcessToBeUsed ?? string.Empty))
-            .ForMember(dest => dest.IsSelected, opt => opt.Ignore())
-            ;
-
         CreateMap<PrnModel, PrnSearchResultViewModel>()
             .IncludeBase<PrnModel, BasePrnViewModel>()
-            ;
-
-        CreateMap<PrnModel, AwaitingAcceptanceResultViewModel>()
-            .IncludeBase<PrnModel, BasePrnViewModel>()
-            .ForMember(dest => dest.IsSelected, opt => opt.Ignore())
             ;
     }
 

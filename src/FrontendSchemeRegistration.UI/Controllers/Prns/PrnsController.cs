@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using EPR.Common.Authorization.Sessions;
 using FrontendSchemeRegistration.Application.Constants;
 using FrontendSchemeRegistration.Application.Extensions;
@@ -22,27 +22,16 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns;
 [ServiceFilter(typeof(ComplianceSchemeIdHttpContextFilterAttribute))]
 public class PrnsController : Controller
 {
-    private const string ShowPrnPageName = "SelectSinglePrn";
-    private const string NoPrnsSelected = "NoPrnsSelected";
-    private const string FileName = "PRNDetail.csv";
-    private const string MimeType = "text/csv";
     private readonly IPrnService _prnService;
-    private readonly IDownloadPrnService _downloadPrnService;
     private readonly ISessionManager<FrontendSchemeRegistrationSession> _sessionManager;
-    private readonly IFeatureManager _featureManager;
-    private readonly TimeProvider _timeProvider;
     private readonly IOptions<CsocOptions> _csocOptions;
 
     public PrnsController(IPrnService prnService, ISessionManager<FrontendSchemeRegistrationSession> sessionManager,
-                          IDownloadPrnService downloadPrnService, IFeatureManager featureManager, TimeProvider timeProvider,
                           IOptions<CsocOptions> csocOptions)
     {
         _csocOptions = csocOptions;
-        _featureManager = featureManager;
-        _timeProvider = timeProvider;
         _prnService = prnService;
         _sessionManager = sessionManager;
-        _downloadPrnService = downloadPrnService;
     }
 
 	[HttpGet]
@@ -81,111 +70,9 @@ public class PrnsController : Controller
             await SetEprNextGenPrnLinksAsync(prnsResultViewModel);
         }
 
-        await SetSessionBackLinkForShowPrnPage(Url.Action(nameof(SearchPrns)) + qs + request.Page);
-
         // No Back link: reached from EPR Next Gen, it would lead into the Azure journey. Until the search is
         // rebuilt on EPR Next Gen, the browser's back button is the way back.
         return View(prnsResultViewModel);
-    }
-
-    // Select single or multiple Prns to accept or reject. Step 1 of 5 choose PRN(s) from list
-    [HttpGet]
-    [HttpPost]
-    [RedirectToCdp(CdpPage.PrnList)]
-    [Route(PagePaths.Prns.ShowAwaitingAcceptance)]
-    [RequestedObligationYear]
-    [RedirectPastObligationYear]
-    public async Task<IActionResult> SelectMultiplePrns(SearchPrnsViewModel request)
-    {
-        if (TempData[NoPrnsSelected] != null)
-        {
-            ViewData.ModelState.AddModelError("Error", TempData[NoPrnsSelected].ToString());
-        }
-
-        if (string.IsNullOrEmpty(request.FilterBy))
-        {
-            request.FilterBy = PrnConstants.Filters.AwaitingAll;
-        }
-
-        // The Manage Obligations year (set on the Choose a year page) limits the list to PRNs that can be accepted into it.
-        // With multi-year obligations off, a year left in the session must not filter the list: the obligations page
-        // ignores it and shows the compliance year.
-        var session = await _sessionManager.GetSessionAsync(HttpContext.Session);
-        int? selectedYear = null;
-        if (await _featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
-        {
-            // Reaching the list without choosing a year (bookmark, fresh sign-in) falls back to the current compliance year
-            selectedYear = session?.PrnSession.SelectedObligationYear ?? _timeProvider.GetUtcNow().GetComplianceYear();
-        }
-
-        var awaitingAcceptanceViewModel = selectedYear is { } year
-            ? await _prnService.GetPrnAwaitingAcceptanceSearchResultsForYearAsync(request, year)
-            : await _prnService.GetPrnAwaitingAcceptanceSearchResultsAsync(request);
-
-        awaitingAcceptanceViewModel.SelectedObligationYear = selectedYear;
-
-        // stop, there are zero PRNs awaiting acceptance
-        if ((awaitingAcceptanceViewModel.Prns.Count == 0) && (request.FilterBy == PrnConstants.Filters.AwaitingAll))
-        {
-            return View("SelectMultiplePrnsEmpty", awaitingAcceptanceViewModel);
-        }
-
-		await SetSessionBackLinkForShowPrnPage(Url?.Content(string.Concat("~/", PagePaths.Prns.ShowAwaitingAcceptance)));
-        ViewBag.BackLinkToDisplay = Url.Content($"~/{PagePaths.Prns.ObligationsHome}");
-        awaitingAcceptanceViewModel.SelectedFilter = request.FilterBy;
-        awaitingAcceptanceViewModel.SelectedSort = request.SortBy;
-        var qs = $"?sortBy={request.SortBy}&filterBy={request.FilterBy}&page=";
-        awaitingAcceptanceViewModel.PagingDetail.PagingLink = Url.Action(nameof(SelectMultiplePrns)) + qs;
-        return View(awaitingAcceptanceViewModel);
-    }
-
-    // Accept or reject single Prn. Step 2 of 5 for single PRN not multiple PRNS, show details of PRN
-    [HttpGet]
-    [RedirectToCdp(CdpPage.Prn)]
-    [Route(PagePaths.Prns.ShowSelected + "/{id:guid}")]
-    [RequestedObligationYear]
-    public async Task<IActionResult> SelectSinglePrn(Guid id)
-    {
-        var session = await _sessionManager.GetSessionAsync(HttpContext.Session) ?? new FrontendSchemeRegistrationSession();
-        var backLink = session.PrnSession.Backlinks[ShowPrnPageName];
-        ViewBag.BackLinkToDisplay = (backLink != null)? backLink.ToString(): Url?.Content(string.Concat("~/", PagePaths.Prns.ShowAwaitingAcceptance));
-
-        // Arriving at the PRN details page (e.g. "No, go back" from the confirm page) restarts the accept journey,
-        // so any previously chosen acceptance year is discarded and the year question is asked again.
-        if (session.PrnSession.SelectedAcceptanceYearPrnId == id)
-        {
-            session.PrnSession.SelectedAcceptanceYearPrnId = null;
-            session.PrnSession.SelectedAcceptanceYear = null;
-            await _sessionManager.SaveSessionAsync(HttpContext.Session, session);
-        }
-
-        var prn = await _prnService.GetPrnByExternalIdAsync(id);
-        return View(prn);
-    }
-
-    [HttpGet]
-    [RedirectToCdp(CdpPage.Prn)]
-    [Route(PagePaths.Prns.DownloadSelectedPRNPdf + "/{id:guid}")]
-    public async Task<IActionResult> DownloadPrn(Guid id)
-    {
-        var actionContext = new ActionContext(HttpContext, RouteData, ControllerContext.ActionDescriptor, ModelState);
-        return await _downloadPrnService.DownloadPrnAsync(id, "SelectSinglePrn", actionContext);
-    }
-
-    [HttpGet]
-    [RedirectToCdp(CdpPage.PrnsCsv)]
-    [Route(PagePaths.Prns.DownloadAllPRNsAndPERNs)]
-    public async Task<IActionResult> DownloadPrnsToCsv(int? year = null)
-    {
-        var stream = await _prnService.GetPrnsCsvStreamAsync(year);
-
-        // stop, there are zero PRNs to download
-        if (stream.Length == 0)
-        {
-            return View("CsvEmpty", year);
-        }
-
-        return File(stream, MimeType, year is { } fileYear ? $"PRNDetail_{fileYear}.csv" : FileName);
     }
 
     // Every note opens on EPR Next Gen, whatever its status, for the year the user chose (the current compliance year
@@ -213,12 +100,5 @@ public class PrnsController : Controller
                 year,
                 fromSearch: true);
         }
-    }
-
-    private async Task SetSessionBackLinkForShowPrnPage(string backLink)
-    {
-        var session = await _sessionManager.GetSessionAsync(HttpContext.Session) ?? new FrontendSchemeRegistrationSession();
-        session.PrnSession.Backlinks[ShowPrnPageName] = backLink;
-        _sessionManager.SaveSessionAsync(HttpContext.Session, session);
     }
 }
