@@ -72,8 +72,7 @@ public class PrnsObligationController : Controller
 
         var selectedYear = await GetSelectedObligationYearAsync(session);
 
-        var isCsocEnabled = await _featureManager.IsEnabledAsync(FeatureFlags.CsocEnabled);
-        var viewModel = await _prnService.GetRecyclingObligationsCalculation(selectedYear, includeComplianceDeclarationStatus: isCsocEnabled);
+        var viewModel = await _prnService.GetRecyclingObligationsCalculation(selectedYear, includeComplianceDeclarationStatus: true);
 
         // The backend counts awaiting notes by obligation year; the list only shows those acceptable into the year,
         // so use the list's own total to keep the two in step
@@ -106,16 +105,13 @@ public class PrnsObligationController : Controller
         var isApprovedUser = userData.ServiceRole.Parse<ServiceRole>().In(ServiceRole.Delegated, ServiceRole.Approved);
         var organisation = userData.Organisations[0];
         
-        viewModel.CsocViewModel = isCsocEnabled
-            ? await CsocHelper.CreateViewModel(
-                _featureManager,
-                isApprovedUser,
-                organisation,
-                _timeProvider.GetLocalNow().DateTime,
-                _csocOptions.Value,
-                viewModel,
-                session.RegistrationSession)
-            : null;
+        viewModel.CsocViewModel = CsocHelper.CreateViewModel(
+            isApprovedUser,
+            organisation,
+            _timeProvider.GetLocalNow().DateTime,
+            _csocOptions.Value,
+            viewModel,
+            session.RegistrationSession);
 
         return View(viewModel);
     }

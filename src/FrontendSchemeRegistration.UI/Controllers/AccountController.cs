@@ -1,7 +1,6 @@
 ﻿namespace FrontendSchemeRegistration.UI.Controllers;
 
 using Application.Options;
-using Constants;
 using ControllerExtensions;
 using Helpers;
 using Microsoft.AspNetCore.Authentication;
@@ -10,7 +9,6 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Microsoft.FeatureManagement;
 using Microsoft.Identity.Web;
 using System.Diagnostics.CodeAnalysis;
 
@@ -21,12 +19,10 @@ using System.Diagnostics.CodeAnalysis;
 public class AccountController : Controller
 {
     private readonly CsocOptions _csocOptions;
-    private readonly IFeatureManager _featureManager;
 
-    public AccountController(IOptions<CsocOptions> csocOptions, IFeatureManager featureManager)
+    public AccountController(IOptions<CsocOptions> csocOptions)
     {
         _csocOptions = csocOptions.Value;
-        _featureManager = featureManager;
     }
 
     /// <summary>
@@ -114,10 +110,8 @@ public class AccountController : Controller
             values: null,
             protocol: Request.Scheme);
 
-        var csocEnabled = await _featureManager.IsEnabledAsync(FeatureFlags.CsocEnabled);
         callbackUrl = CsocHelper.ResolveSignOutCallbackUrl(
             callbackUrl,
-            csocEnabled,
             _csocOptions.WasteObligationsBaseAddress);
 
         return SignOut(

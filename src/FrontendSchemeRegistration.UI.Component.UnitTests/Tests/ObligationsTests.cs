@@ -232,15 +232,10 @@ public class ObligationsTests
 
     [TestCase(Language.English)]
     [TestCase(Language.Welsh)]
-    public async Task WhenCsocEnabled_ShouldShowObligationsHomePartial(string language)
+    public async Task ShouldShowObligationsHomePartial(string language)
     {
         Context.Dispose();
-        Context.SetUp(
-            overrideSession: true,
-            additionalConfig: new Dictionary<string, string?>
-            {
-                { "FeatureManagement:CsocEnabled", "true" }
-            });
+        Context.SetUp(overrideSession: true);
 
         await Context.Client.AuthenticateDefaultUser();
 

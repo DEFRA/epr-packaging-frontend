@@ -67,7 +67,6 @@ public class ComplianceSchemeLandingController(
 
         var isApprovedUser = userData.ServiceRole.Parse<ServiceRole>().In(ServiceRole.Delegated, ServiceRole.Approved);
         var csocObligationViewModel = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            featureManager,
             webApiGatewayClient,
             logger,
             complianceYear);
@@ -83,8 +82,7 @@ public class ComplianceSchemeLandingController(
             PackagingResubmissionPeriod = packagingResubmissionPeriod,
             ComplianceYear = complianceYear.ToString(),
             ObligationDeadline = now.GetCsocSubmissionDeadline(),
-            CsocViewModel = await CsocHelper.CreateViewModel(
-                featureManager,
+            CsocViewModel = CsocHelper.CreateViewModel(
                 isApprovedUser,
                 organisation,
                 now,

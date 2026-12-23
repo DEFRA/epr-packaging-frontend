@@ -232,39 +232,6 @@ public class PrnsObligationControllerTests
     }
 
     [Test]
-    public async Task ObligationsHome_WhenCsocDisabled_DoesNotRequestComplianceDeclarationStatus()
-    {
-        var session = new FrontendSchemeRegistrationSession
-        {
-            UserData = new UserData
-            {
-                Organisations =
-                [
-                    new Organisation
-                    {
-                        Id = Guid.NewGuid(),
-                        OrganisationRole = OrganisationRoles.Producer,
-                        Name = "Test Organisation",
-                        NationId = 1
-                    }
-                ],
-                ServiceRole = "Basic User"
-            }
-        };
-        _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(false);
-        _prnServiceMock
-            .Setup(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), false))
-            .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());
-
-        var result = await _controller.ObligationsHome() as ViewResult;
-
-        _prnServiceMock.Verify(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), false), Times.Once);
-        result.Should().NotBeNull();
-        (result!.Model as PrnObligationViewModel)!.CsocViewModel.Should().BeNull();
-    }
-
-    [Test]
     public async Task ObligationsHome_WhenMultiYearObligationsEnabled_CsocUsesSelectedYear()
     {
         var organisationId = Guid.NewGuid();
@@ -287,7 +254,6 @@ public class PrnsObligationControllerTests
             PrnSession = new PrnSession { SelectedObligationYear = 2027 }
         };
         _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(true);
         _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
         var obligations = _fixture.Create<PrnObligationViewModel>();
         obligations.ComplianceDeclarationStatus = null;
@@ -304,7 +270,7 @@ public class PrnsObligationControllerTests
     }
 
     [Test]
-    public async Task ObligationsHome_WhenCsocEnabled_RequestsComplianceDeclarationStatus()
+    public async Task ObligationsHome_RequestsComplianceDeclarationStatus()
     {
         var session = new FrontendSchemeRegistrationSession
         {
@@ -324,7 +290,6 @@ public class PrnsObligationControllerTests
             }
         };
         _sessionManagerMock.Setup(m => m.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(true);
         _prnServiceMock
             .Setup(x => x.GetRecyclingObligationsCalculation(It.IsAny<int>(), true))
             .ReturnsAsync(_fixture.Create<PrnObligationViewModel>());

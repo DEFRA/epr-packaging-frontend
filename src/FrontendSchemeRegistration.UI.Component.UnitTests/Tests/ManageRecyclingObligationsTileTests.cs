@@ -60,7 +60,6 @@ public class ManageRecyclingObligationsTileTests
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "FeatureManagement:CsocEnabled", "false" },
                 { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() },
                 { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
             },

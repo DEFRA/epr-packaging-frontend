@@ -449,7 +449,6 @@ public class FrontendSchemeRegistrationController(
         var isApprovedUser = userData.ServiceRole.Parse<ServiceRole>().In(ServiceRole.Delegated, ServiceRole.Approved);
         var now = timeProvider.GetLocalNow().DateTime;
         var csocObligationViewModel = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            featureManager,
             webApiGatewayClient,
             logger,
             now.GetComplianceYear());
@@ -466,8 +465,7 @@ public class FrontendSchemeRegistrationController(
             PackagingResubmissionPeriod = packagingResubmissionPeriod,
             ComplianceYear = timeProvider.GetUtcNow().GetComplianceYear().ToString(),
             ObligationDeadline = now.GetCsocSubmissionDeadline(),
-            CsocViewModel = await CsocHelper.CreateViewModel(
-                featureManager,
+            CsocViewModel = CsocHelper.CreateViewModel(
                 isApprovedUser,
                 organisation,
                 now,

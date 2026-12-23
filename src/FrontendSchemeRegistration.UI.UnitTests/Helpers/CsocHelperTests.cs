@@ -8,7 +8,6 @@ using Constants;
 using EPR.Common.Authorization.Models;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using Microsoft.FeatureManagement;
 using Moq;
 using System;
 using Application.DTOs.ComplianceScheme;
@@ -20,38 +19,13 @@ using UI.ViewModels.Prns;
 [TestFixture]
 public class CsocHelperTests
 {
-    private Mock<IFeatureManager> MockFeatureManager { get; set; } = null!;
-
-    [SetUp]
-    public void SetUp()
-    {
-        MockFeatureManager = new Mock<IFeatureManager>();
-        MockFeatureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(true);
-    }
-
     [Test]
-    public async Task CreateViewModel_WhenDisabled_ShouldBeNull()
-    {
-        MockFeatureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(false);
-
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
-            isApprovedUser: false,
-            new Organisation(),
-            DateTime.Now,
-            new CsocOptions());
-
-        result.Should().BeNull();
-    }
-
-    [Test]
-    public async Task CreateViewModel_WhenEnabled_AsDirectProducer_ShouldBuildViewModelAndCertificateUrl()
+    public void CreateViewModel_AsDirectProducer_ShouldBuildViewModelAndCertificateUrl()
     {
         var now = DateTime.Now;
         var organisationId = Guid.NewGuid();
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -77,12 +51,11 @@ public class CsocHelperTests
     [TestCase("2026-12-01", 2027)]
     [TestCase("2026-12-01", 2025)]
     [TestCase("2027-01-31T12:00:00", 2026)]
-    public async Task CreateViewModel_WhenPrnObligationViewModelHasComplianceYear_UsesItForYearDeadlineAndCertificateUrl(string now, int complianceYear)
+    public void CreateViewModel_WhenPrnObligationViewModelHasComplianceYear_UsesItForYearDeadlineAndCertificateUrl(string now, int complianceYear)
     {
         var organisationId = Guid.NewGuid();
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -106,10 +79,9 @@ public class CsocHelperTests
     [TestCase("2027-02-01T00:00:00", 2026, true)]
     [TestCase("2027-02-01T09:00:00", 2026, true)]
     [TestCase("2026-12-01", 2027, false)]
-    public async Task CreateViewModel_ShouldSetIsSubmissionDeadlinePassed(string now, int complianceYear, bool expected)
+    public void CreateViewModel_ShouldSetIsSubmissionDeadlinePassed(string now, int complianceYear, bool expected)
     {
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -127,12 +99,11 @@ public class CsocHelperTests
     [TestCase(ObligationStatus.NoDataYet, false)]
     [TestCase(ObligationStatus.Met, true)]
     [TestCase(ObligationStatus.NotMet, true)]
-    public async Task CreateViewModel_WhenPrnObligationViewModel_ShouldSetObligationSubmittedState(
+    public void CreateViewModel_WhenPrnObligationViewModel_ShouldSetObligationSubmittedState(
         ObligationStatus? overallStatus,
         bool expectedSubmissionState)
     {
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation(),
             DateTime.Now,
@@ -149,11 +120,10 @@ public class CsocHelperTests
     [TestCase(ComplianceDeclarationStatus.Submitted)]
     [TestCase(ComplianceDeclarationStatus.Accepted)]
     [TestCase(ComplianceDeclarationStatus.Cancelled)]
-    public async Task CreateViewModel_WhenDeclarationStatusSet_ShouldMapComplianceDeclarationStatus(
+    public void CreateViewModel_WhenDeclarationStatusSet_ShouldMapComplianceDeclarationStatus(
         ComplianceDeclarationStatus complianceDeclarationStatus)
     {
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation(),
             DateTime.Now,
@@ -169,10 +139,9 @@ public class CsocHelperTests
     }
 
     [Test]
-    public async Task CreateViewModel_WhenPrnObligationViewModelIsNull_ShouldHaveNullComplianceDeclarationStatus()
+    public void CreateViewModel_WhenPrnObligationViewModelIsNull_ShouldHaveNullComplianceDeclarationStatus()
     {
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation(),
             DateTime.Now,
@@ -186,7 +155,7 @@ public class CsocHelperTests
     [TestCase(ComplianceDeclarationStatus.Cancelled)]
     [TestCase(ComplianceDeclarationStatus.Submitted)]
     [TestCase(ComplianceDeclarationStatus.Accepted)]
-    public async Task CreateViewModel_WhenOrganisationIsComplianceScheme_ShouldUseStatementUrlWithYear(
+    public void CreateViewModel_WhenOrganisationIsComplianceScheme_ShouldUseStatementUrlWithYear(
         ComplianceDeclarationStatus status)
     {
         var organisationId = Guid.NewGuid();
@@ -200,8 +169,7 @@ public class CsocHelperTests
             }
         };
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -227,7 +195,7 @@ public class CsocHelperTests
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
     [TestCase(ComplianceDeclarationStatus.Accepted)]
-    public async Task CreateViewModel_WhenOrganisationIsComplianceScheme_AndDeclarationCanBeViewed_ShouldUseStatementDeepLink(
+    public void CreateViewModel_WhenOrganisationIsComplianceScheme_AndDeclarationCanBeViewed_ShouldUseStatementDeepLink(
         ComplianceDeclarationStatus status)
     {
         var organisationId = Guid.NewGuid();
@@ -241,8 +209,7 @@ public class CsocHelperTests
             }
         };
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -269,14 +236,13 @@ public class CsocHelperTests
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
     [TestCase(ComplianceDeclarationStatus.Accepted)]
-    public async Task CreateViewModel_WhenOrganisationIsDirectProducer_AndDeclarationCanBeViewed_ShouldUseCertificateDeepLink(
+    public void CreateViewModel_WhenOrganisationIsDirectProducer_AndDeclarationCanBeViewed_ShouldUseCertificateDeepLink(
         ComplianceDeclarationStatus status)
     {
         var organisationId = Guid.NewGuid();
         var complianceDeclarationId = "6830b9d4c7e21f5a8d3e64b2";
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -302,14 +268,13 @@ public class CsocHelperTests
 
     [TestCase(ComplianceDeclarationStatus.Submitted)]
     [TestCase(ComplianceDeclarationStatus.Accepted)]
-    public async Task CreateViewModel_WhenOrganisationIsDirectProducer_AndDeclarationCanBeViewedWithoutId_ShouldUseCertificateUrlWithYear(
+    public void CreateViewModel_WhenOrganisationIsDirectProducer_AndDeclarationCanBeViewedWithoutId_ShouldUseCertificateUrlWithYear(
         ComplianceDeclarationStatus status)
     {
         var organisationId = Guid.NewGuid();
         var now = DateTime.Now;
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -334,13 +299,12 @@ public class CsocHelperTests
 
     [Test]
     [SetUICulture(Language.Welsh)]
-    public async Task CreateViewModel_WhenWelsh_ShouldAppendLangToCertificateUrlWithYear()
+    public void CreateViewModel_WhenWelsh_ShouldAppendLangToCertificateUrlWithYear()
     {
         var organisationId = Guid.NewGuid();
         var now = DateTime.Now;
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -360,13 +324,12 @@ public class CsocHelperTests
 
     [Test]
     [SetUICulture(Language.Welsh)]
-    public async Task CreateViewModel_WhenWelsh_ShouldAppendLangToCertificateDeepLink()
+    public void CreateViewModel_WhenWelsh_ShouldAppendLangToCertificateDeepLink()
     {
         var organisationId = Guid.NewGuid();
         const string complianceDeclarationId = "6830b9d4c7e21f5a8d3e64b2";
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -392,7 +355,7 @@ public class CsocHelperTests
 
     [Test]
     [SetUICulture("cy-GB")]
-    public async Task CreateViewModel_WhenWelshRegionCulture_ShouldAppendLangToStatementUrl()
+    public void CreateViewModel_WhenWelshRegionCulture_ShouldAppendLangToStatementUrl()
     {
         var organisationId = Guid.NewGuid();
         var complianceSchemeId = Guid.NewGuid();
@@ -405,8 +368,7 @@ public class CsocHelperTests
             }
         };
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -430,12 +392,11 @@ public class CsocHelperTests
     }
 
     [Test]
-    public async Task CreateViewModel_WhenOrganisationIsNeitherDirectProducerNorComplianceScheme_ShouldUseBaseAddress()
+    public void CreateViewModel_WhenOrganisationIsNeitherDirectProducerNorComplianceScheme_ShouldUseBaseAddress()
     {
         var organisationId = Guid.NewGuid();
 
-        var result = await CsocHelper.CreateViewModel(
-            MockFeatureManager.Object,
+        var result = CsocHelper.CreateViewModel(
             isApprovedUser: true,
             new Organisation
             {
@@ -463,50 +424,21 @@ public class CsocHelperTests
     }
 
     [Test]
-    public void ResolveSignOutCallbackUrl_WhenCsocDisabled_ReturnsSignedOutUrl()
+    public void ResolveSignOutCallbackUrl_ReturnsObligationsClearSessionUrl()
     {
         CsocHelper.ResolveSignOutCallbackUrl(
                 "/signed-out",
-                csocEnabled: false,
-                "https://waste-obligations.example")
-            .Should().Be("/signed-out");
-    }
-
-    [Test]
-    public void ResolveSignOutCallbackUrl_WhenCsocEnabled_ReturnsObligationsClearSessionUrl()
-    {
-        CsocHelper.ResolveSignOutCallbackUrl(
-                "/signed-out",
-                csocEnabled: true,
                 "https://waste-obligations.example")
             .Should().Be("https://waste-obligations.example/clear-session");
     }
 
     [Test]
-    public void ResolveSignOutCallbackUrl_WhenCsocEnabledButObligationsNotConfigured_ReturnsSignedOutUrl()
+    public void ResolveSignOutCallbackUrl_WhenObligationsNotConfigured_ReturnsSignedOutUrl()
     {
         CsocHelper.ResolveSignOutCallbackUrl(
                 "/signed-out",
-                csocEnabled: true,
                 wasteObligationsBaseAddress: null)
             .Should().Be("/signed-out");
-    }
-
-    [Test]
-    public async Task TryGetCsocObligationViewModelAsync_WhenCsocDisabled_ReturnsNull()
-    {
-        MockFeatureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.CsocEnabled)).ReturnsAsync(false);
-        var webApiGatewayClient = new Mock<IWebApiGatewayClient>();
-        var logger = new Mock<ILogger>();
-
-        var result = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            MockFeatureManager.Object,
-            webApiGatewayClient.Object,
-            logger.Object,
-            2026);
-
-        result.Should().BeNull();
-        webApiGatewayClient.Verify(x => x.GetLatestComplianceDeclaration(It.IsAny<int>()), Times.Never);
     }
 
     [Test]
@@ -517,7 +449,6 @@ public class CsocHelperTests
         var logger = new Mock<ILogger>();
 
         var result = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            MockFeatureManager.Object,
             webApiGatewayClient.Object,
             logger.Object,
             2026);
@@ -541,7 +472,6 @@ public class CsocHelperTests
         var logger = new Mock<ILogger>();
 
         var result = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            MockFeatureManager.Object,
             webApiGatewayClient.Object,
             logger.Object,
             2026);
@@ -561,7 +491,6 @@ public class CsocHelperTests
         var logger = new Mock<ILogger>();
 
         var result = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            MockFeatureManager.Object,
             webApiGatewayClient.Object,
             logger.Object,
             2026);
@@ -580,7 +509,6 @@ public class CsocHelperTests
         var logger = new Mock<ILogger>();
 
         var result = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            MockFeatureManager.Object,
             webApiGatewayClient.Object,
             logger.Object,
             2026);
