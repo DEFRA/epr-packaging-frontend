@@ -324,30 +324,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
         }
     }
 
-    /// <summary>
-    /// Gets all PRNs assigned to an organisation
-    /// </summary>
-    /// <returns></returns>
-    public async Task<List<PrnModel>> GetPrnsForLoggedOnUserAsync()
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            var response = await _httpClient.GetAsync($"/api/v1/prn/organisation");
-
-            response.EnsureSuccessStatusCode();
-
-            return await response.Content.ReadFromJsonAsync<List<PrnModel>>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting recycling notes for organisation");
-            throw;
-        }
-    }
-
     public async Task<PaginatedResponse<PrnModel>> GetSearchPrnsAsync(PaginatedRequest request)
     {
         AddComplianceSchemeHeader();
@@ -367,99 +343,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
             throw;
         }
 
-    }
-
-    /// <summary>
-    /// Get single PRN
-    /// </summary>
-    /// <param name="id"></param>
-    /// <returns></returns>
-	public async Task<PrnModel> GetPrnByExternalIdAsync(Guid id)
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            var response = await _httpClient.GetAsync($"/api/v1/prn/{id}");
-
-            response.EnsureSuccessStatusCode();
-
-            return await response.Content.ReadFromJsonAsync<PrnModel>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting recycling note {Id}", id);
-            throw;
-        }
-    }
-
-    public async Task SetPrnApprovalStatusToAcceptedAsync(Guid id, string? obligationYear = null)
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            UpdatePrnStatus prnStatus = ToAcceptedPrnStatus(id, obligationYear);
-            List<UpdatePrnStatus> payload = [prnStatus];
-            var response = await _httpClient.PostAsJsonAsync("/api/v1/prn/status", payload);
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error accepting recycling note {Id}", id);
-            throw;
-        }
-    }
-
-    public async Task SetPrnApprovalStatusToAcceptedAsync(Guid[] ids)
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-        try
-        {
-            IEnumerable<UpdatePrnStatus> payload = ids.Select(id => ToAcceptedPrnStatus(id));
-            var response = await _httpClient.PostAsJsonAsync("/api/v1/prn/status", payload);
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error accepting recycling note {Ids}", ids);
-            throw;
-        }
-    }
-    
-    private UpdatePrnStatus ToAcceptedPrnStatus(Guid id, string? obligationYear = null)
-    {
-        return new UpdatePrnStatus
-        {
-            PrnId = id,
-            ObligationYear = obligationYear ?? _timeProvider.GetUtcNow().GetComplianceYear().ToString(),
-            Status = PrnStatus.Accepted
-        };
-    }
-
-    public async Task SetPrnApprovalStatusToRejectedAsync(Guid id)
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            UpdatePrnStatus prnStatus = new() { PrnId = id, Status = PrnStatus.Rejected };
-            List<UpdatePrnStatus> payload = new() { prnStatus };
-            var response = await _httpClient.PostAsJsonAsync($"/api/v1/prn/status", payload);
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error rejecting recycling note {Id}", id);
-            throw;
-        }
     }
 
     public async Task<UploadFileErrorResponse> GetSubsidiaryFileUploadStatusAsync(Guid userId, Guid organisationId)
@@ -494,26 +377,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting subsidiary upload validation result");
-            throw;
-        }
-    }
-
-    public async Task<PrnObligationModel> GetRecyclingObligationsCalculation(int year)
-    {
-        AddComplianceSchemeHeader();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            var response = await _httpClient.GetAsync($"/api/v1/prn/obligationcalculation/{year}");
-
-            response.EnsureSuccessStatusCode();
-
-            return await response.Content.ReadFromJsonAsync<PrnObligationModel>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting recycling obligations for organisation");
             throw;
         }
     }

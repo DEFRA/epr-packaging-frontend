@@ -164,8 +164,8 @@ public class RequestedObligationYearAttributeTests
         await _systemUnderTest.OnActionExecutionAsync(context, _delegateMock.Object);
 
         var redirect = context.Result.Should().BeOfType<RedirectToActionResult>().Subject;
-        redirect.ActionName.Should().Be(nameof(PrnsObligationController.ComplianceCertificate));
-        redirect.ControllerName.Should().Be("PrnsObligation");
+        redirect.ActionName.Should().Be(nameof(PrnsRedirectController.ComplianceCertificate));
+        redirect.ControllerName.Should().Be("PrnsRedirect");
         _delegateMock.Verify(next => next(), Times.Never);
     }
 

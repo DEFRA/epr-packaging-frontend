@@ -187,7 +187,6 @@ public static class ServiceProviderExtension
         services.AddSingleton<ICorrelationIdProvider, CorrelationIdProvider>();
         services.AddScoped<IPrnService, PrnService>();
         services.AddScoped<IViewRenderService, ViewRenderService>();
-        services.AddScoped<IDownloadPrnService, DownloadPrnService>();
         services.AddScoped<IFileDownloadService, FileDownloadService>();
         services.AddScoped<ComplianceSchemeIdHttpContextFilterAttribute>();
         services.AddScoped<IResubmissionApplicationService, ResubmissionApplicationServices>();

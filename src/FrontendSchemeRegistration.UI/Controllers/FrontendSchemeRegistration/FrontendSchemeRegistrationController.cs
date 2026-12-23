@@ -37,7 +37,6 @@ public class FrontendSchemeRegistrationController(
     IAuthorizationService authorizationService,
     INotificationService notificationService,
     TimeProvider timeProvider,
-    IFeatureManager featureManager,
     IOptions<CsocOptions> csocOptions,
     IWebApiGatewayClient webApiGatewayClient)
     : Controller

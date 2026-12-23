@@ -45,24 +45,12 @@ public interface IWebApiGatewayClient
 
     Task<List<SubmissionHistory>> GetSubmissionHistoryAsync(Guid submissionId, string queryString);
 
-    Task<List<PrnModel>> GetPrnsForLoggedOnUserAsync();
-
-    Task<PrnModel> GetPrnByExternalIdAsync(Guid id);
-
-    Task SetPrnApprovalStatusToAcceptedAsync(Guid id, string? obligationYear = null);
-
-    Task SetPrnApprovalStatusToAcceptedAsync(Guid[] ids);
-
-    Task SetPrnApprovalStatusToRejectedAsync(Guid id);
-
     Task<UploadFileErrorResponse> GetSubsidiaryFileUploadStatusAsync(Guid userId, Guid organisationId);
 
     Task<PaginatedResponse<PrnModel>> GetSearchPrnsAsync(PaginatedRequest request);
 
     Task<SubsidiaryUploadStatusDto> GetSubsidiaryUploadStatus(Guid userId, Guid organisationId);
 
-    Task<PrnObligationModel> GetRecyclingObligationsCalculation(int year);
-    
     Task<ComplianceDeclarationModel?> GetLatestComplianceDeclaration(int obligationYear);
 
     Task<RegistrationApplicationDetails?> GetRegistrationApplicationDetails(GetRegistrationApplicationDetailsRequest request);

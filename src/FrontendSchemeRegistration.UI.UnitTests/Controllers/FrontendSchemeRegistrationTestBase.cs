@@ -166,7 +166,6 @@ public abstract class FrontendSchemeRegistrationTestBase
             AuthorizationService.Object,
             NotificationService.Object,
             FakeTimeProvider,
-            FeatureManagerMock.Object,
             new OptionsWrapper<CsocOptions>(CsocOptions),
             WebApiGatewayClient.Object);
         SystemUnderTest.ControllerContext.HttpContext = _httpContextMock.Object;

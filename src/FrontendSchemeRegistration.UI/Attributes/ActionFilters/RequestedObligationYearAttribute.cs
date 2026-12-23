@@ -57,7 +57,7 @@ public class RequestedObligationYearFilter(
             session.PrnSession.SelectedObligationYear = ObligationYearOptions.CsocUnavailablePastYear;
             await sessionManager.SaveSessionAsync(context.HttpContext.Session, session);
 
-            context.Result = PrnsObligationController.RedirectToComplianceCertificate();
+            context.Result = new RedirectToActionResult(nameof(PrnsRedirectController.ComplianceCertificate), nameof(PrnsRedirectController).RemoveControllerFromName(), null);
             return;
         }
 
