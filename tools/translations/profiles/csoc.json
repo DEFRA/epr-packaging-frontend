@@ -13,8 +13,7 @@
       "figmaUrl": null,
       "notes": "Compliance scheme account home page: CSoC content in the PRN tile.",
       "featureFlags": [
-        "ShowPrn",
-        "CsocEnabled"
+        "ShowPrn"
       ],
       "appSettings": {
         "Csoc:WasteObligationsBaseAddress": "Base address used by CsocHelper to build certificate or statement links."
@@ -42,8 +41,7 @@
       "figmaUrl": null,
       "notes": "Manage recycling obligations page: CSoC status card.",
       "featureFlags": [
-        "ShowPrn",
-        "CsocEnabled"
+        "ShowPrn"
       ],
       "appSettings": {
         "Csoc:WasteObligationsBaseAddress": "Base address used by CsocHelper to build certificate or statement links."
@@ -63,8 +61,7 @@
       "figmaUrl": null,
       "notes": "Direct producer account home page: CSoC content in the PRN tile.",
       "featureFlags": [
-        "ShowPrn",
-        "CsocEnabled"
+        "ShowPrn"
       ],
       "appSettings": {
         "Csoc:WasteObligationsBaseAddress": "Base address used by CsocHelper to build certificate or statement links."
