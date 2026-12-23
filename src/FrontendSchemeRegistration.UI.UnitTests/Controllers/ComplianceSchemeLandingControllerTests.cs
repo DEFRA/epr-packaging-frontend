@@ -874,9 +874,8 @@ public class ComplianceSchemeLandingControllerTests
     }
 
     [Test]
-    public async Task Get_WhenShowPrnsOnCdpEnabled_LinksManageObligationsToSelectedSchemeChooseYear()
+    public async Task Get_LinksManageObligationsToSelectedSchemeChooseYear()
     {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         _csocOptions.WasteObligationsBaseAddress = "https://waste-obligations";
         ArrangeLandingWithSelectedScheme();
 
@@ -887,21 +886,8 @@ public class ComplianceSchemeLandingControllerTests
     }
 
     [Test]
-    public async Task Get_WhenShowPrnsOnCdpDisabled_KeepsPackagingManageObligationsLink()
+    public async Task Get_WithoutWasteObligationsAddress_KeepsPackagingManageObligationsLink()
     {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
-        _csocOptions.WasteObligationsBaseAddress = "https://waste-obligations";
-        ArrangeLandingWithSelectedScheme();
-
-        var response = await _complianceSchemeLandingController.Get() as ViewResult;
-
-        response!.Model.As<ComplianceSchemeLandingViewModel>().ManageObligationsHref.Should().BeNull();
-    }
-
-    [Test]
-    public async Task Get_WhenShowPrnsOnCdpEnabledWithoutWasteObligationsAddress_KeepsPackagingManageObligationsLink()
-    {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         _csocOptions.WasteObligationsBaseAddress = null;
         ArrangeLandingWithSelectedScheme();
 

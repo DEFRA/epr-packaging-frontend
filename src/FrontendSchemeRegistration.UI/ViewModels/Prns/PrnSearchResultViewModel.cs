@@ -10,7 +10,7 @@ namespace FrontendSchemeRegistration.UI.ViewModels.Prns
     public class PrnSearchResultViewModel : BasePrnViewModel
     {
         /// <summary>
-        ///     The note's EPR Next Gen PRN page when ShowPrnsOnCdp is on; null keeps the packaging PRN page.
+        ///     The note's EPR Next Gen PRN page; null (no EPR Next Gen address) keeps the packaging PRN page.
         /// </summary>
         public string? PrnHref { get; set; }
     }

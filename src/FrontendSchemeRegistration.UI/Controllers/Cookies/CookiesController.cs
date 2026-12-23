@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
-using Microsoft.FeatureManagement;
 using ViewModels;
 
 [AllowAnonymous]
@@ -19,15 +18,12 @@ public class CookiesController : Controller
     private readonly ICookieService _cookieService;
     private readonly CookieOptions _eprCookieOptions;
     private readonly GoogleAnalyticsOptions _googleAnalyticsOptions;
-    private readonly IFeatureManager _featureManager;
 
     public CookiesController(
         ICookieService cookieService,
         IOptions<CookieOptions> eprCookieOptions,
-        IOptions<GoogleAnalyticsOptions> googleAnalyticsOptions,
-        IFeatureManager featureManager)
+        IOptions<GoogleAnalyticsOptions> googleAnalyticsOptions)
     {
-        _featureManager = featureManager;
         _cookieService = cookieService;
         _eprCookieOptions = eprCookieOptions.Value;
         _googleAnalyticsOptions = googleAnalyticsOptions.Value;
@@ -86,25 +82,20 @@ public class CookiesController : Controller
         _cookieService.SetCookieAcceptance(cookies == CookieAcceptance.Accept, Request.Cookies, Response.Cookies);
         TempData[CookieAcceptance.CookieAcknowledgement] = cookies;
 
-        return await ReturnToAsync(returnUrl);
+        return ReturnTo(returnUrl);
     }
 
     [HttpPost]
     [Route(PagePaths.AcknowledgeCookieAcceptance)]
     public async Task<LocalRedirectResult> AcknowledgeAcceptance(string returnUrl)
     {
-        return await ReturnToAsync(returnUrl);
+        return ReturnTo(returnUrl);
     }
 
-    // The page the banner was on may redirect to CDP by now, which the page's content security policy blocks after a
-    // form post unless the address is marked.
-    private async Task<LocalRedirectResult> ReturnToAsync(string returnUrl)
+    // The page the banner was on may redirect to CDP, which the page's content security policy blocks after a form
+    // post unless the address is marked.
+    private LocalRedirectResult ReturnTo(string returnUrl)
     {
-        if (!await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
-        {
-            return LocalRedirect(returnUrl);
-        }
-
         returnUrl = QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterSubmitQuery, bool.TrueString);
 
         // A confirmation of a bulk accept is only kept on Azure when it says so, and the page open before the

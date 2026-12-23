@@ -472,8 +472,7 @@ public class FrontendSchemeRegistrationController(
                 csocOptions.Value,
                 csocObligationViewModel),
             // A direct producer has no selected compliance scheme, so the link uses the organisation id.
-            ManageObligationsHref = await CsocHelper.GetManageObligationsHrefAsync(
-                featureManager,
+            ManageObligationsHref = CsocHelper.GetManageObligationsHref(
                 csocOptions.Value,
                 organisation,
                 registrationSession: null)

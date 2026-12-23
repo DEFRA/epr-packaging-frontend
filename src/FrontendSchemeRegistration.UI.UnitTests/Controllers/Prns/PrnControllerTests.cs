@@ -191,11 +191,9 @@
             _controller.ViewData.Should().NotContainKey("BackLinkToDisplay");
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public async Task SearchPrns_ShowsNoBackLink(bool showPrnsOnCdp)
+        [Test]
+        public async Task SearchPrns_ShowsNoBackLink()
         {
-            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(showPrnsOnCdp);
             var request = new SearchPrnsViewModel { FilterBy = "accepted-all" };
             var prnSearchResult = _fixture.Create<PrnSearchResultListViewModel>();
             prnSearchResult.PagingDetail = new PagingDetail { TotalPages = 2, PagingLink = string.Empty };
@@ -209,11 +207,9 @@
             prnSearchResult.PagingDetail.PagingLink.Should().NotContain("returnUrl");
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public async Task SearchPrns_WithNoPrns_ShowsNoBackLink(bool showPrnsOnCdp)
+        [Test]
+        public async Task SearchPrns_WithNoPrns_ShowsNoBackLink()
         {
-            _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(showPrnsOnCdp);
             _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>()))
                 .ReturnsAsync(new PrnSearchResultListViewModel { ActivePageOfResults = [] });
             _urlHelperMock.Setup(x => x.Content($"~/{PagePaths.Prns.ObligationsHome}")).Returns("/report-data/manage-your-recycling-obligations");
@@ -715,11 +711,10 @@
         }
 
         [Test]
-        public async Task SearchPrns_WhenShowPrnsOnCdp_LinksEveryNoteToEprNextGenForTheYear()
+        public async Task SearchPrns_LinksEveryNoteToEprNextGenForTheYear()
         {
             var organisationId = Guid.NewGuid();
             GivenSignedInAs(new Organisation { Id = organisationId, OrganisationRole = OrganisationRoles.Producer });
-            _featureManagerMock.Setup(f => f.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
             var results = SearchResultsWithEachStatus(2026);
             _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>())).ReturnsAsync(results);
 
@@ -734,13 +729,12 @@
         }
 
         [Test]
-        public async Task SearchPrns_WhenShowPrnsOnCdpForAComplianceScheme_LinksToTheSelectedScheme()
+        public async Task SearchPrns_ForAComplianceScheme_LinksToTheSelectedScheme()
         {
             var schemeId = Guid.NewGuid();
             GivenSignedInAs(
                 new Organisation { Id = Guid.NewGuid(), OrganisationRole = OrganisationRoles.ComplianceScheme },
                 new RegistrationSession { SelectedComplianceScheme = new ComplianceSchemeDto { Id = schemeId } });
-            _featureManagerMock.Setup(f => f.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
             var results = SearchResultsWithEachStatus(2025);
             _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>())).ReturnsAsync(results);
 
@@ -749,26 +743,11 @@
             var prns = response.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<PrnSearchResultListViewModel>().Which.ActivePageOfResults;
             prns[0].PrnHref.Should().Be($"{WasteObligationsBaseAddress}/cso/{schemeId}/prns/{prns[0].ExternalId}?year=2025&from=search");
         }
-
-        [Test]
-        public async Task SearchPrns_WhenShowPrnsOnCdpIsOff_KeepsThePackagingLinks()
-        {
-            GivenSignedInAs(new Organisation { Id = Guid.NewGuid(), OrganisationRole = OrganisationRoles.Producer });
-            _featureManagerMock.Setup(f => f.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
-            var results = SearchResultsWithEachStatus(2026);
-            _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>())).ReturnsAsync(results);
-
-            var response = await _controller.SearchPrns(new SearchPrnsViewModel());
-
-            response.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<PrnSearchResultListViewModel>()
-                .Which.ActivePageOfResults.Should().OnlyContain(prn => prn.PrnHref == null);
-        }
         [Test]
         public async Task SearchPrns_WhenAYearWasChosen_LinksToTheChosenYearNotTheCurrentOne()
         {
             var organisationId = Guid.NewGuid();
             GivenSignedInAs(new Organisation { Id = organisationId, OrganisationRole = OrganisationRoles.Producer }, selectedObligationYear: 2025);
-            _featureManagerMock.Setup(f => f.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
             _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>())).ReturnsAsync(SearchResultsWithEachStatus(2026));
 
             var response = await _controller.SearchPrns(new SearchPrnsViewModel());
@@ -780,7 +759,6 @@
         [Test]
         public async Task SearchPrns_WhenTheUserHasNoUserData_KeepsThePackagingLinks()
         {
-            _featureManagerMock.Setup(f => f.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
             _prnServiceMock.Setup(x => x.GetPrnSearchResultsAsync(It.IsAny<SearchPrnsViewModel>())).ReturnsAsync(SearchResultsWithEachStatus(2026));
 
             var response = await _controller.SearchPrns(new SearchPrnsViewModel());

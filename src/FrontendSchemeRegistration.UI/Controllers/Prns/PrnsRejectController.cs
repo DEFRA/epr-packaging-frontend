@@ -17,11 +17,9 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
     {
         private readonly IPrnService _prnService;
         private readonly IDownloadPrnService _downloadPrnService;
-        private readonly IFeatureManager _featureManager;
 
-        public PrnsRejectController(IPrnService prnService, IDownloadPrnService downloadPrnService, IFeatureManager featureManager)
+        public PrnsRejectController(IPrnService prnService, IDownloadPrnService downloadPrnService)
         {
-            _featureManager = featureManager;
             _prnService = prnService;
             _downloadPrnService = downloadPrnService;
         }
@@ -55,7 +53,7 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns
         {
             await _prnService.RejectPrnAsync(model.ExternalId);
 
-            return RedirectToAction(nameof(PrnsRejectController.RejectedPrn), nameof(PrnsRejectController).RemoveControllerFromName(), await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { id = model.ExternalId }));
+            return RedirectToAction(nameof(PrnsRejectController.RejectedPrn), nameof(PrnsRejectController).RemoveControllerFromName(), RedirectToCdpFilter.AfterSubmit(new { id = model.ExternalId }));
         }
 
         // Reject single Prn. Step 5 of 5 show updated PRN details following rejection

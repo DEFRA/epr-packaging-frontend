@@ -18,9 +18,9 @@ public class SearchPrnsLinksTests
     private ComponentTestContext Context { get; } = new();
 
     [Test]
-    public async Task WhenShowPrnsOnCdpEnabled_NoteNumbersLinkToTheEprNextGenPrnPageForTheYear()
+    public async Task NoteNumbersLinkToTheEprNextGenPrnPageForTheYear()
     {
-        SetUp(showPrnsOnCdp: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync(SearchPath);
@@ -36,25 +36,9 @@ public class SearchPrnsLinksTests
     }
 
     [Test]
-    public async Task WhenShowPrnsOnCdpDisabled_NoteNumbersKeepThePackagingPrnPage()
-    {
-        SetUp(showPrnsOnCdp: false);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var response = await Context.Client.GetAsync(SearchPath);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain($"href=\"/report-data/{PagePaths.Prns.ShowSelected}/{AwaitingAcceptanceNoteId}\"");
-        content.Should().Contain($"href=\"/report-data/{PagePaths.Prns.ShowSelected}/{AcceptedNoteId}\"");
-        content.Should().NotContain("understanding-obligations/producer/");
-        content.Should().NotContain("understanding-obligations/cso/");
-    }
-
-    [Test]
     public async Task WithLangInTheQuery_ShowsTheSearchInWelshAndKeepsWelshForTheNextPage()
     {
-        SetUp(showPrnsOnCdp: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
 
         var welsh = await (await Context.Client.GetAsync($"{SearchPath}?lang=cy")).Content.ReadAsStringAsync();
@@ -69,7 +53,7 @@ public class SearchPrnsLinksTests
     public async Task SelectingTheOtherLanguage_OnASearchOpenedWithLang_ShowsItAndKeepsTheRestOfTheQuery(
         string opened, string selected, string expectedHeading)
     {
-        SetUp(showPrnsOnCdp: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
         var page = await (await Context.Client.GetAsync($"{SearchPath}?year=2026&lang={opened}")).Content.ReadAsStringAsync();
         var switcherLink = WebUtility.HtmlDecode(
@@ -84,12 +68,11 @@ public class SearchPrnsLinksTests
         next.Should().Contain(expectedHeading);
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task ShowsNoBackLinkAndIgnoresAReturnUrl(bool showPrnsOnCdp)
+    [Test]
+    public async Task ShowsNoBackLinkAndIgnoresAReturnUrl()
     {
         const string returnUrl = "https://understanding-obligations/producer/abc/obligations?year=2026";
-        SetUp(showPrnsOnCdp);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync($"{SearchPath}?returnUrl={Uri.EscapeDataString(returnUrl)}");
@@ -101,11 +84,10 @@ public class SearchPrnsLinksTests
         content.Should().NotContain($"href=\"{returnUrl}\"");
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task WithNoPrnsOrPerns_ShowsNoBackLink(bool showPrnsOnCdp)
+    [Test]
+    public async Task WithNoPrnsOrPerns_ShowsNoBackLink()
     {
-        SetUp(showPrnsOnCdp, WebApiOptions.PrnSearchDataType.None);
+        SetUp(WebApiOptions.PrnSearchDataType.None);
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync(SearchPath);
@@ -122,14 +104,14 @@ public class SearchPrnsLinksTests
         Context.Dispose();
     }
 
-    private void SetUp(bool showPrnsOnCdp, WebApiOptions.PrnSearchDataType prnSearchData = WebApiOptions.PrnSearchDataType.Default)
+    private void SetUp(WebApiOptions.PrnSearchDataType prnSearchData = WebApiOptions.PrnSearchDataType.Default)
     {
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
+                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress }
             },
             new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved, PrnSearchData = prnSearchData });
     }

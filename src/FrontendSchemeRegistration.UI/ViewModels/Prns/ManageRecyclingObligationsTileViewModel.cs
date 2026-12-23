@@ -14,7 +14,7 @@ public class ManageRecyclingObligationsTileViewModel
     public bool IsComplianceScheme { get; set; }
 
     /// <summary>
-    ///     The EPR Next Gen link when ShowPrnsOnCdp is on; null keeps the packaging page.
+    ///     The EPR Next Gen link; null (no EPR Next Gen address) keeps the packaging page.
     /// </summary>
     public string? ManageObligationsHref { get; set; }
 }

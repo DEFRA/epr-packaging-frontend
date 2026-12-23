@@ -17,9 +17,9 @@ public class ManageRecyclingObligationsTileTests
 
     [TestCase(true)]
     [TestCase(false)]
-    public async Task WhenShowPrnsOnCdpEnabled_TileLinksToWasteObligationsChooseYear(bool showMultiYearObligations)
+    public async Task TileLinksToWasteObligationsChooseYear(bool showMultiYearObligations)
     {
-        SetUp(showPrnsOnCdp: true, showMultiYearObligations);
+        SetUp(showMultiYearObligations);
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync(ComplianceSchemeHomePath);
@@ -32,36 +32,21 @@ public class ManageRecyclingObligationsTileTests
         content.Should().NotContain($"href=\"{PagePaths.Prns.ObligationsHome}\"");
     }
 
-    [TestCase(true, PagePaths.Prns.ChooseYear)]
-    [TestCase(false, PagePaths.Prns.ObligationsHome)]
-    public async Task WhenShowPrnsOnCdpDisabled_TileKeepsPackagingLink(bool showMultiYearObligations, string expectedHref)
-    {
-        SetUp(showPrnsOnCdp: false, showMultiYearObligations);
-        await Context.Client.AuthenticateDefaultUser();
-
-        var response = await Context.Client.GetAsync(ComplianceSchemeHomePath);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain($"href=\"{expectedHref}\"");
-        content.Should().NotContain(WasteObligationsChooseYearPath);
-    }
-
     [TearDown]
     public void TearDown()
     {
         Context.Dispose();
     }
 
-    private void SetUp(bool showPrnsOnCdp, bool showMultiYearObligations)
+    private void SetUp(bool showMultiYearObligations)
     {
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() },
-                { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
+                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress },
+                { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() }
             },
             new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved });
     }

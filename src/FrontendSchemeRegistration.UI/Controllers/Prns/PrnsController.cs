@@ -188,15 +188,10 @@ public class PrnsController : Controller
         return File(stream, MimeType, year is { } fileYear ? $"PRNDetail_{fileYear}.csv" : FileName);
     }
 
-    // With ShowPrnsOnCdp on, every note opens on EPR Next Gen, whatever its status, for the year the user chose (the
-    // current compliance year if none).
+    // Every note opens on EPR Next Gen, whatever its status, for the year the user chose (the current compliance year
+    // if none).
     private async Task SetEprNextGenPrnLinksAsync(PrnSearchResultListViewModel searchResults)
     {
-        if (!await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
-        {
-            return;
-        }
-
         var organisation = User.HasClaim(claim => claim.Type == ClaimTypes.UserData)
             ? User.GetUserData().Organisations?.FirstOrDefault()
             : null;

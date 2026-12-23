@@ -211,7 +211,7 @@ public class DecemberWasteFlashWindowTests
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        response.Headers.Location!.ToString().Should().EndWith(AcceptSinglePath);
+        response.Headers.Location!.ToString().Should().EndWith($"{AcceptSinglePath}?afterSubmit=True");
 
         var content = await GetOk(AcceptSinglePath);
         content.Should().Contain("this PRN towards your 2027 recycling obligations?");

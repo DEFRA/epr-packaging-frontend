@@ -1182,13 +1182,9 @@ public class PrnsObligationControllerTests
             Times.Never);
     }
 
-    [TestCase(false, null)]
-    [TestCase(true, 2026)]
-    public async Task ChooseYear_Post_When_Year_Selected_Saves_Session_And_Redirects(bool redirectToCdp, int? yearOnAddress)
+    [Test]
+    public async Task ChooseYear_Post_When_Year_Selected_Saves_Session_And_Redirects()
     {
-        _featureManagerMock
-            .Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
-            .ReturnsAsync(redirectToCdp);
         _fakeTimeProvider.SetUtcNow(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
         _featureManagerMock
             .Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
@@ -1217,8 +1213,8 @@ public class PrnsObligationControllerTests
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(nameof(PrnsObligationController.ObligationsHome));
-        (redirect.RouteValues?["year"]).Should().Be(yearOnAddress);
-        (redirect.RouteValues?["afterSubmit"]).Should().Be(redirectToCdp ? true : null);
+        (redirect.RouteValues?["year"]).Should().Be(2026);
+        (redirect.RouteValues?["afterSubmit"]).Should().Be(true);
         session.PrnSession.SelectedObligationYear.Should().Be(2026);
         _sessionManagerMock.Verify(
             m => m.SaveSessionAsync(It.IsAny<ISession>(), session),
