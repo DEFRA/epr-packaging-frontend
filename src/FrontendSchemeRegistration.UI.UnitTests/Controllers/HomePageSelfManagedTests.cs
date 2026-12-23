@@ -180,7 +180,7 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
             },
             ComplianceYear = complianceYear,
                 ObligationDeadline = obligationDeadline
-        });
+        }, options => options.Excluding(model => model.CsocViewModel));
     }
 
     [Test]
@@ -348,7 +348,7 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
                 PackagingResubmissionPeriod = submissionPeriod,
                 ComplianceYear = complianceYear,
                 ObligationDeadline = obligationDeadline
-            });
+            }, options => options.Excluding(model => model.CsocViewModel));
     }
 
     [Test]
@@ -429,7 +429,7 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
                 PackagingResubmissionPeriod = submissionPeriod,
                 ComplianceYear = complianceYear,
                 ObligationDeadline = obligationDeadline
-            });
+            }, options => options.Excluding(model => model.CsocViewModel));
     }
 
     [Test]
@@ -512,7 +512,7 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
                 PackagingResubmissionPeriod = submissionPeriod,
                 ComplianceYear = complianceYear,
                 ObligationDeadline = obligationDeadline
-            });
+            }, options => options.Excluding(model => model.CsocViewModel));
     }
 
     [Test]

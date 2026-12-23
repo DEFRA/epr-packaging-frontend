@@ -20,7 +20,7 @@ public static class CsocHelper
     private const string ProducerPathPrefix = "/producer";
     private const string CsoPathPrefix = "/cso";
 
-    public static async Task<CsocViewModel?> CreateViewModel(IFeatureManager featureManager,
+    public static CsocViewModel CreateViewModel(
         bool isApprovedUser,
         Organisation organisation,
         DateTime now,
@@ -28,9 +28,6 @@ public static class CsocHelper
         PrnObligationViewModel? prnObligationViewModel = null,
         RegistrationSession? registrationSession = null)
     {
-        var enabled = await featureManager.IsEnabledAsync(FeatureFlags.CsocEnabled);
-        if (!enabled) return null;
-
         // The obligations page passes the year being viewed (e.g. chosen on the Choose a year page), whose deadline is
         // the end of the following January. Otherwise, use the current compliance year.
         var hasYear = prnObligationViewModel is { ComplianceYear: > 0 };
@@ -64,16 +61,10 @@ public static class CsocHelper
     }
 
     public static async Task<PrnObligationViewModel?> TryGetCsocObligationViewModelAsync(
-        IFeatureManager featureManager,
         IWebApiGatewayClient webApiGatewayClient,
         ILogger logger,
         int complianceYear)
     {
-        if (!await featureManager.IsEnabledAsync(FeatureFlags.CsocEnabled))
-        {
-            return null;
-        }
-
         try
         {
             var declaration = await webApiGatewayClient.GetLatestComplianceDeclaration(complianceYear);
@@ -292,14 +283,8 @@ public static class CsocHelper
 
     public static string ResolveSignOutCallbackUrl(
         string signedOutCallbackUrl,
-        bool csocEnabled,
         string? wasteObligationsBaseAddress)
     {
-        if (!csocEnabled)
-        {
-            return signedOutCallbackUrl;
-        }
-
         return GetWasteObligationsClearSessionUrl(wasteObligationsBaseAddress) ?? signedOutCallbackUrl;
     }
 }

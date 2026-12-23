@@ -74,9 +74,9 @@ translator-owned strings.
 
 The current CSoC profile covers:
 
-- `/report-data/home-compliance-scheme` via `ComplianceSchemeLandingController`, where `FeatureManagement:ShowPrn` and `FeatureManagement:CsocEnabled` allow the CSoC bullet and paragraph in the PRN tile, plus the existing tile heading, intro and bullets.
-- `/report-data/manage-your-recycling-obligations` via `PrnsObligationController`, where `FeatureManagement:ShowPrn` and `FeatureManagement:CsocEnabled` allow the CSoC status card.
-- `/report-data/home-self-managed` via `FrontendSchemeRegistrationController`, where `FeatureManagement:ShowPrn` and `FeatureManagement:CsocEnabled` allow the same shared PRN tile and CSoC bullet and paragraph.
+- `/report-data/home-compliance-scheme` via `ComplianceSchemeLandingController`, where `FeatureManagement:ShowPrn` allows the CSoC bullet and paragraph in the PRN tile, plus the existing tile heading, intro and bullets.
+- `/report-data/manage-your-recycling-obligations` via `PrnsObligationController`, where `FeatureManagement:ShowPrn` allows the CSoC status card.
+- `/report-data/home-self-managed` via `FrontendSchemeRegistrationController`, where `FeatureManagement:ShowPrn` allows the same shared PRN tile and CSoC bullet and paragraph.
 - `Csoc:WasteObligationsBaseAddress`, which is used by `CsocHelper` to build statement and certificate links.
 
 Shared content is exported only once. If a profiled page only reuses entries
@@ -236,7 +236,7 @@ files currently named in the profile:
 1. Find current CSoC entry points:
 
    ```bash
-   rg -n "Csoc|CSoC|CsocEnabled|CsocViewModel|Partials/Csoc|ComplianceDeclarationStatus|certificate of compliance|statement of compliance"  
+   rg -n "Csoc|CSoC|CsocViewModel|Partials/Csoc|ComplianceDeclarationStatus|certificate of compliance|statement of compliance"  
    ```
 
 2. For each hit, trace from the controller action or helper back to the route,
@@ -278,8 +278,7 @@ files currently named in the profile:
    the route was audited.
 
 8. Record the feature flags and app settings that control visibility. For CSoC,
-   check `FeatureManagement:CsocEnabled`, `FeatureManagement:ShowPrn`, and
-   `Csoc:WasteObligationsBaseAddress`.
+   check `FeatureManagement:ShowPrn` and `Csoc:WasteObligationsBaseAddress`.
 
 9. Export to a scratch directory and inspect the row counts and skipped-page
    logs:

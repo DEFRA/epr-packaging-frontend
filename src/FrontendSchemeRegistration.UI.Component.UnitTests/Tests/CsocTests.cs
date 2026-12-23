@@ -21,19 +21,15 @@ public class CsocTests
 
     private ComponentTestContext Context { get; } = new();
 
-    [TestCase("/report-data/home-compliance-scheme", Language.English, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/home-compliance-scheme", Language.English, true, ServiceRoleConstants.Delegated)]
-    [TestCase("/report-data/home-compliance-scheme", Language.Welsh, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/home-compliance-scheme", Language.English, false, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/home-compliance-scheme", Language.Welsh, false, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, true, ServiceRoleConstants.Delegated)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.Welsh, true, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, false, ServiceRoleConstants.Approved)]
-    [TestCase("/report-data/manage-your-recycling-obligations", Language.Welsh, false, ServiceRoleConstants.Approved)]
-    public async Task WhenCsocEnabledOrDisabled_ShouldLocalizeAsExpected(string path, string language, bool csocEnabled, string serviceRole)
+    [TestCase("/report-data/home-compliance-scheme", Language.English, ServiceRoleConstants.Approved)]
+    [TestCase("/report-data/home-compliance-scheme", Language.English, ServiceRoleConstants.Delegated)]
+    [TestCase("/report-data/home-compliance-scheme", Language.Welsh, ServiceRoleConstants.Approved)]
+    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, ServiceRoleConstants.Approved)]
+    [TestCase("/report-data/manage-your-recycling-obligations", Language.English, ServiceRoleConstants.Delegated)]
+    [TestCase("/report-data/manage-your-recycling-obligations", Language.Welsh, ServiceRoleConstants.Approved)]
+    public async Task ShouldLocalizeAsExpected(string path, string language, string serviceRole)
     {
-        SetUp(csocEnabled, serviceRole: serviceRole);
+        SetUp(serviceRole: serviceRole);
         await Context.Client.AuthenticateDefaultUser();
 
         var sessionStore = Context.GetSessionStore();
@@ -48,14 +44,14 @@ public class CsocTests
             .ScrubComplianceSchemeId()
             .ScrubWasteObligationsUrls()
             .ScrubCommonHtmlNodes()
-            .UseParameters(path, language, csocEnabled, serviceRole.Replace(" ", ""));
+            .UseParameters(path, language, serviceRole.Replace(" ", ""));
     }
 
     [TestCase("/report-data/home-compliance-scheme")]
     [TestCase("/report-data/manage-your-recycling-obligations")]
     public async Task WhenBasicUser_ShouldHidePrivilegedContent(string path)
     {
-        SetUp(csocEnabled: true, serviceRole: ServiceRoleConstants.Basic);
+        SetUp(serviceRole: ServiceRoleConstants.Basic);
         await Context.Client.AuthenticateDefaultUser();
 
         var sessionStore = Context.GetSessionStore();
@@ -76,7 +72,6 @@ public class CsocTests
     public async Task WhenNoObligationData_ShouldHideSubmissionTile()
     {
         SetUp(
-            csocEnabled: true,
             obligationData: WebApiOptions.ObligationDataType.NoDataYet,
             serviceRole: ServiceRoleConstants.Basic);
         await Context.Client.AuthenticateDefaultUser();
@@ -98,7 +93,6 @@ public class CsocTests
     public async Task WhenDeclarationSubmitted_ShouldShowSubmittedTileHeading()
     {
         SetUp(
-            csocEnabled: true,
             obligationData: WebApiOptions.ObligationDataType.Mixed,
             complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Submitted);
         await Context.Client.AuthenticateDefaultUser();
@@ -117,7 +111,6 @@ public class CsocTests
     public async Task WhenDeclarationSubmitted_BasicUser_ShouldShowViewLink()
     {
         SetUp(
-            csocEnabled: true,
             obligationData: WebApiOptions.ObligationDataType.Mixed,
             complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Submitted,
             serviceRole: ServiceRoleConstants.Basic);
@@ -139,7 +132,6 @@ public class CsocTests
     public async Task WhenDeclarationCancelled_ShouldShowCancelledTileHeading()
     {
         SetUp(
-            csocEnabled: true,
             obligationData: WebApiOptions.ObligationDataType.Mixed,
             complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.Cancelled);
         await Context.Client.AuthenticateDefaultUser();
@@ -158,7 +150,6 @@ public class CsocTests
     public async Task WhenDeclarationStatusNotPresent_ShouldShowSubmitTileHeading()
     {
         SetUp(
-            csocEnabled: true,
             obligationData: WebApiOptions.ObligationDataType.Mixed,
             complianceDeclarationStatus: WebApiOptions.ComplianceDeclarationStatusType.None);
         await Context.Client.AuthenticateDefaultUser();
@@ -180,14 +171,12 @@ public class CsocTests
     }
 
     private void SetUp(
-        bool csocEnabled,
         WebApiOptions.ObligationDataType obligationData = WebApiOptions.ObligationDataType.Mixed,
         WebApiOptions.ComplianceDeclarationStatusType complianceDeclarationStatus = WebApiOptions.ComplianceDeclarationStatusType.None,
         string serviceRole = ServiceRoleConstants.Approved)
     {
         Context.SetUp(overrideSession: true, additionalConfig: new Dictionary<string, string?>
             {
-                { "FeatureManagement:CsocEnabled", csocEnabled.ToString().ToLower() },
                 { "FeatureManagement:ShowMultiYearObligations", "false" }
             },
             new WebApiOptions

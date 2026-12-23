@@ -14,7 +14,7 @@
       "english": "Submit your statement of compliance",
       "welsh": "Cyflwyno eich datganiad cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submit_heading_direct_producer",
@@ -26,7 +26,7 @@
       "english": "Submit your certificate of compliance",
       "welsh": "Cyflwyno eich tystysgrif cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submit_paragraph_compliance_scheme",
@@ -38,7 +38,7 @@
       "english": "An approved or delegated person must submit your {1} statement of compliance before or on {2:d MMMM yyyy}.",
       "welsh": "Rhaid i berson cymeradwy neu ddirprwyedig gyflwyno eich {1} datganiad cydymffurfio ar {2:d MMMM yyyy} neu cyn hynny.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submit_paragraph_direct_producer",
@@ -50,7 +50,7 @@
       "english": "An approved or delegated person must submit your {1} certificate of compliance before or on {2:d MMMM yyyy}.",
       "welsh": "Rhaid i berson cymeradwy neu ddirprwyedig gyflwyno eich {1} tystysgrif cydymffurfio ar {2:d MMMM yyyy} neu cyn hynny.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submit_button_compliance_scheme",
@@ -62,7 +62,7 @@
       "english": "Submit your statement",
       "welsh": "Cyflwyno eich datganiad",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submit_button_direct_producer",
@@ -74,7 +74,7 @@
       "english": "Submit your certificate",
       "welsh": "Cyflwyno eich tystysgrif",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_heading_compliance_scheme",
@@ -86,7 +86,7 @@
       "english": "View your statement of compliance",
       "welsh": "Gweld eich datganiad cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_heading_direct_producer",
@@ -98,7 +98,7 @@
       "english": "View your certificate of compliance",
       "welsh": "Gweld eich tystysgrif cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_paragraph_compliance_scheme",
@@ -110,7 +110,7 @@
       "english": "Your {1} statement of compliance has been submitted.",
       "welsh": "Mae eich {1} datganiad cydymffurfio wedi’i gyflwyno.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_paragraph_direct_producer",
@@ -122,7 +122,7 @@
       "english": "Your {1} certificate of compliance has been submitted.",
       "welsh": "Mae eich {1} tystysgrif cydymffurfio wedi’i chyflwyno.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_button_compliance_scheme",
@@ -134,7 +134,7 @@
       "english": "View your statement of compliance",
       "welsh": "Gweld eich datganiad cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::submitted_button_direct_producer",
@@ -146,7 +146,7 @@
       "english": "View your certificate of compliance",
       "welsh": "Gweld eich tystysgrif cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_heading_compliance_scheme",
@@ -158,7 +158,7 @@
       "english": "Resubmit your statement of compliance",
       "welsh": "Ailgyflwyno eich datganiad cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_heading_direct_producer",
@@ -170,7 +170,7 @@
       "english": "Resubmit your certificate of compliance",
       "welsh": "Ailgyflwyno eich tystysgrif cydymffurfio",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_paragraph_compliance_scheme",
@@ -182,7 +182,7 @@
       "english": "The {0} cancelled your {1} statement of compliance. An approved or delegated person must resubmit your statement before or on {2:d MMMM yyyy}.",
       "welsh": "Mae {0} wedi canslo eich {1} datganiad cydymffurfio. Rhaid i berson cymeradwy neu ddirprwyedig ailgyflwyno eich datganiad ar {2:d MMMM yyyy} neu cyn hynny.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_paragraph_direct_producer",
@@ -194,7 +194,7 @@
       "english": "The {0} cancelled your {1} certificate of compliance. An approved or delegated person must resubmit your certificate before or on {2:d MMMM yyyy}.",
       "welsh": "Mae {0} wedi canslo eich {1} tystysgrif cydymffurfio. Rhaid i berson cymeradwy neu ddirprwyedig gyflwyno eich tystysgrif ar {2:d MMMM yyyy} neu cyn hynny.",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_button_compliance_scheme",
@@ -206,7 +206,7 @@
       "english": "Resubmit your statement",
       "welsh": "Ailgyflwyno eich datganiad",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::cancelled_button_direct_producer",
@@ -218,7 +218,7 @@
       "english": "Resubmit your certificate",
       "welsh": "Ailgyflwyno eich tystysgrif",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator",
@@ -230,7 +230,7 @@
       "english": "Regulator",
       "welsh": "Rheoleiddiwr",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_england",
@@ -242,7 +242,7 @@
       "english": "Environment Agency (England)",
       "welsh": "Asiantaeth yr Amgylchedd (Lloegr)",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_northern_ireland",
@@ -254,7 +254,7 @@
       "english": "Environment Agency (Northern Ireland)",
       "welsh": "Asiantaeth yr Amgylchedd (Gogledd Iwerddon)",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_scotland",
@@ -266,7 +266,7 @@
       "english": "Environment Agency (Scotland)",
       "welsh": "Asiantaeth yr Amgylchedd (Yr Alban)",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     },
     {
       "translationKey": "src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc/_ObligationsHome.en.resx::regulator_wales",
@@ -278,7 +278,7 @@
       "english": "Environment Agency (Wales)",
       "welsh": "Asiantaeth yr Amgylchedd (Cymru)",
       "figmaUrl": "",
-      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn, CsocEnabled\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
+      "context": "Manage recycling obligations page: CSoC status card.\nStatus card headings, body text, regulator names and action buttons.\nFeature flag(s): ShowPrn\nApp setting(s): Csoc:WasteObligationsBaseAddress - Base address used by CsocHelper to build certificate or statement links."
     }
   ]
 }

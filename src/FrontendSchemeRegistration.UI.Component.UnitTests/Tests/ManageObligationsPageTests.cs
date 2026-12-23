@@ -381,7 +381,6 @@ public class ManageObligationsPageTests
         var additionalConfig = new Dictionary<string, string?>
         {
             { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() },
-            { "FeatureManagement:CsocEnabled", "false" },
             { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
         };
 
