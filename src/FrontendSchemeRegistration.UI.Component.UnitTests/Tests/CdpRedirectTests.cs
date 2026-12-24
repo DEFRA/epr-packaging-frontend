@@ -143,7 +143,6 @@ public class CdpRedirectTests
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
-                { "FeatureManagement:ShowPrn", "true" },
                 { "Csoc:WasteObligationsBaseAddress", address }
             },
             new WebApiOptions

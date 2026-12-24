@@ -212,7 +212,7 @@ profile:
    the route was audited.
 
 7. Record the feature flags and app settings that control visibility, such as
-   `FeatureManagement:ShowPrn`.
+   `FeatureManagement:EnableCsvDownload`.
 
 8. Export to a scratch directory and inspect the row counts and skipped-page
    logs:

@@ -146,7 +146,6 @@ public abstract class TestBase
                     ["IsStubAuth"] = "true",
                     ["UseLocalSession"] = "true",
                     ["BasePath"] = "/report-data",
-                    ["FeatureManagement:ShowPrn"] = "true",
                     ["FeatureManagement:EnableCsvDownload"] = "true",
                     ["WebAPI:BaseEndpoint"] = mockServerUrl,
                     ["PaymentFacadeApi:BaseUrl"] = mockServerUrl,

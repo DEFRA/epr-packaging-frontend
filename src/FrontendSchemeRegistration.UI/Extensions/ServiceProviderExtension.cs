@@ -197,7 +197,7 @@ public static class ServiceProviderExtension
     private static void RegisterPrnTimeProviderServices(IServiceCollection services, IConfiguration configuration)
     {
         // Check feature flags, [FeatureGate] won't work here
-        if (configuration.IsFeatureEnabled(FeatureFlags.ShowPrn) && configuration.IsFeatureEnabled(FeatureFlags.OverridePrnCurrentDateForTestingPurposes))
+        if (configuration.IsFeatureEnabled(FeatureFlags.OverridePrnCurrentDateForTestingPurposes))
         {
             var prnOptions = configuration.GetSection("Prn").Get<PrnOptions>();
             var fake = new FakeTimeProvider();

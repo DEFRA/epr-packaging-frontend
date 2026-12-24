@@ -12,13 +12,10 @@ using FrontendSchemeRegistration.UI.Sessions;
 using FrontendSchemeRegistration.UI.ViewModels.Prns;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Microsoft.FeatureManagement;
-using Microsoft.FeatureManagement.Mvc;
 using Newtonsoft.Json;
 
 namespace FrontendSchemeRegistration.UI.Controllers.Prns;
 
-[FeatureGate(FeatureFlags.ShowPrn)]
 [ServiceFilter(typeof(ComplianceSchemeIdHttpContextFilterAttribute))]
 public class PrnsController : Controller
 {

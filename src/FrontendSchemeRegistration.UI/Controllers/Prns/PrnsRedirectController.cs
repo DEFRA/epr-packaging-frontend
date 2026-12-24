@@ -3,7 +3,6 @@ using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
 using FrontendSchemeRegistration.UI.Constants;
 using FrontendSchemeRegistration.UI.Helpers;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.FeatureManagement.Mvc;
 
 namespace FrontendSchemeRegistration.UI.Controllers.Prns;
 
@@ -13,7 +12,6 @@ namespace FrontendSchemeRegistration.UI.Controllers.Prns;
 ///     current page. What the redirect cannot place (a form sent from a page that was already open, a user with no
 ///     organisation, no compliance scheme or no Waste Obligations address) goes to the account home.
 /// </summary>
-[FeatureGate(FeatureFlags.ShowPrn)]
 public class PrnsRedirectController : Controller
 {
     [HttpGet]
