@@ -47,7 +47,6 @@ public class ComplianceSchemeLandingControllerTests
     private readonly Mock<ISubmissionService> _submissionService = new();
     private readonly Mock<IResubmissionApplicationService> _resubmissionApplicationService = new();
     private readonly Mock<IFeatureManager> _featureManagerMock = new();
-    private readonly Mock<IWebApiGatewayClient> _webApiGatewayClientMock = new();
     private FakeTimeProvider _testTimeProvider;
     private CsocOptions _csocOptions;
 
@@ -170,8 +169,7 @@ public class ComplianceSchemeLandingControllerTests
             _resubmissionApplicationService.Object,
             _nullLogger,
             _testTimeProvider,
-            new OptionsWrapper<CsocOptions>(_csocOptions),
-            _webApiGatewayClientMock.Object)
+            new OptionsWrapper<CsocOptions>(_csocOptions))
         {
             ControllerContext = { HttpContext = _httpContextMock.Object }
         };
@@ -243,7 +241,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == expectedComplianceYear.ToString()),
                 ComplianceYear = expectedComplianceYear.ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -316,7 +314,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == _testTimeProvider.GetUtcNow().GetComplianceYear().ToString()),
                 ComplianceYear = _testTimeProvider.GetUtcNow().GetComplianceYear().ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -419,7 +417,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == _testTimeProvider.GetUtcNow().GetComplianceYear().ToString()),
                 ComplianceYear = _testTimeProvider.GetUtcNow().GetComplianceYear().ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -522,7 +520,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == _testTimeProvider.GetUtcNow().GetComplianceYear().ToString()),
                 ComplianceYear = _testTimeProvider.GetUtcNow().GetComplianceYear().ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -625,7 +623,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == _testTimeProvider.GetUtcNow().GetComplianceYear().ToString()),
                 ComplianceYear = _testTimeProvider.GetUtcNow().GetComplianceYear().ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -720,7 +718,7 @@ public class ComplianceSchemeLandingControllerTests
                     OrganisationName = string.Empty,
                     OrganisationNumber = string.Empty,
                 }
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(
@@ -820,7 +818,7 @@ public class ComplianceSchemeLandingControllerTests
                     .First(sp => sp.Year == _testTimeProvider.GetUtcNow().GetComplianceYear().ToString()),
                 ComplianceYear = _testTimeProvider.GetUtcNow().GetComplianceYear().ToString(),
                 ObligationDeadline = _testTimeProvider.GetLocalNow().DateTime.GetCsocSubmissionDeadline()
-            }, options => options.Excluding(model => model.CsocViewModel));
+            });
 
         _sessionManagerMock.Verify(
             x => x.SaveSessionAsync(

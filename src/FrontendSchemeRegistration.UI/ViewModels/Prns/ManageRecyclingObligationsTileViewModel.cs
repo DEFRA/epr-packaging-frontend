@@ -9,8 +9,6 @@ public class ManageRecyclingObligationsTileViewModel
 
     public DateTime ObligationDeadline { get; set; }
 
-    public CsocViewModel? CsocViewModel { get; set; }
-
     public bool IsComplianceScheme { get; set; }
 
     /// <summary>
