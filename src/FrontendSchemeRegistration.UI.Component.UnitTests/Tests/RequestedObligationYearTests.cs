@@ -27,7 +27,7 @@ public class RequestedObligationYearTests
     [TestCaseSource(nameof(RedirectingPages))]
     public async Task Get_WhenYearQueryIs2025_RedirectsToComplianceCertificate(string page)
     {
-        SetUp(showMultiYearObligations: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
         SetSession(Context.GetSessionStore(), selectedObligationYear: null);
 
@@ -41,7 +41,7 @@ public class RequestedObligationYearTests
     [TestCase(2000)]
     public async Task Get_WhenYearQueryIsBefore2025_RedirectsToComplianceCertificate(int year)
     {
-        SetUp(showMultiYearObligations: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
         SetSession(Context.GetSessionStore(), selectedObligationYear: null);
 
@@ -54,7 +54,7 @@ public class RequestedObligationYearTests
     [TestCaseSource(nameof(RedirectingPages))]
     public async Task Get_WhenYearQueryIs2026_DoesNotRedirectToComplianceCertificate(string page)
     {
-        SetUp(showMultiYearObligations: true);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
         SetSession(Context.GetSessionStore(), selectedObligationYear: null);
 
@@ -63,27 +63,9 @@ public class RequestedObligationYearTests
         response.Headers.Location?.OriginalString.Should().NotBe(CertificatePath);
     }
 
-    [TestCaseSource(nameof(RedirectingPages))]
-    public async Task Get_WhenMultiYearObligationsDisabled_DoesNotRedirectToComplianceCertificate(string page)
+    private void SetUp()
     {
-        SetUp(showMultiYearObligations: false);
-        await Context.Client.AuthenticateDefaultUser();
-        SetSession(Context.GetSessionStore(), selectedObligationYear: null);
-
-        var response = await Context.Client.GetAsync($"{BasePath}{page}?year=2025");
-
-        response.Headers.Location?.OriginalString.Should().NotBe(CertificatePath);
-    }
-
-    private void SetUp(bool showMultiYearObligations)
-    {
-        Context.SetUp(
-            overrideSession: true,
-            additionalConfig: new Dictionary<string, string?>
-            {
-                { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLower() },
-                { "FeatureManagement:ShowDecemberWaste", "true" }
-            });
+        Context.SetUp(overrideSession: true);
     }
 
     private static void SetSession(SessionStore sessionStore, int? selectedObligationYear)

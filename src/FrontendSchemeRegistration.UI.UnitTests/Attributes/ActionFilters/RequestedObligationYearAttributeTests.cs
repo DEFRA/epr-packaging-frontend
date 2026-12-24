@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Time.Testing;
-using Microsoft.FeatureManagement;
 using Moq;
 using NUnit.Framework;
 using UI.Attributes.ActionFilters;
@@ -24,7 +23,6 @@ public class RequestedObligationYearAttributeTests
 {
     private Mock<ActionExecutionDelegate> _delegateMock;
     private Mock<ISessionManager<FrontendSchemeRegistrationSession>> _sessionManagerMock;
-    private Mock<IFeatureManager> _featureManagerMock;
     private FakeTimeProvider _timeProvider;
     private FrontendSchemeRegistrationSession _session;
     private RequestedObligationYearFilter _systemUnderTest;
@@ -34,7 +32,6 @@ public class RequestedObligationYearAttributeTests
     {
         _delegateMock = new Mock<ActionExecutionDelegate>();
         _sessionManagerMock = new Mock<ISessionManager<FrontendSchemeRegistrationSession>>();
-        _featureManagerMock = new Mock<IFeatureManager>();
         _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero));
         _session = new FrontendSchemeRegistrationSession
         {
@@ -45,9 +42,8 @@ public class RequestedObligationYearAttributeTests
         };
 
         _sessionManagerMock.Setup(x => x.GetSessionAsync(It.IsAny<ISession>())).ReturnsAsync(_session);
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
 
-        _systemUnderTest = new RequestedObligationYearFilter(_sessionManagerMock.Object, _featureManagerMock.Object, _timeProvider);
+        _systemUnderTest = new RequestedObligationYearFilter(_sessionManagerMock.Object, _timeProvider);
     }
 
     [Test]
@@ -140,20 +136,6 @@ public class RequestedObligationYearAttributeTests
         _sessionManagerMock.Verify(x => x.SaveSessionAsync(It.IsAny<ISession>(), It.IsAny<FrontendSchemeRegistrationSession>()), Times.Never);
     }
 
-    [Test]
-    public async Task OnActionExecutionAsync_CallsNextWithoutRedirecting_WhenMultiYearObligationsDisabled()
-    {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
-        var context = CreateContext("year=2025");
-
-        await _systemUnderTest.OnActionExecutionAsync(context, _delegateMock.Object);
-
-        _delegateMock.Verify(next => next(), Times.Once);
-        context.Result.Should().BeNull();
-        _session.PrnSession.SelectedObligationYear.Should().BeNull();
-        _sessionManagerMock.Verify(x => x.SaveSessionAsync(It.IsAny<ISession>(), It.IsAny<FrontendSchemeRegistrationSession>()), Times.Never);
-    }
-
     [TestCase(2025)]
     [TestCase(2024)]
     [TestCase(2000)]
@@ -234,7 +216,7 @@ public class RequestedObligationYearAttributeTests
     }
 
     private RequestedObligationYearFilter CreateFilterAt(DateTimeOffset now) =>
-        new(_sessionManagerMock.Object, _featureManagerMock.Object, new FakeTimeProvider(now));
+        new(_sessionManagerMock.Object, new FakeTimeProvider(now));
 
     private static ActionExecutingContext CreateContext(string? query, string method = "GET")
     {

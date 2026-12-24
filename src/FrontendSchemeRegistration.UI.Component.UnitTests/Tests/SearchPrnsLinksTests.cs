@@ -110,7 +110,6 @@ public class SearchPrnsLinksTests
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
-                { "FeatureManagement:ShowPrn", "true" },
                 { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress }
             },
             new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved, PrnSearchData = prnSearchData });

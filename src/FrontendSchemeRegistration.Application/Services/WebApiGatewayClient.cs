@@ -29,7 +29,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
     private readonly ILogger<WebApiGatewayClient> _logger;
     private readonly ITokenAcquisition _tokenAcquisition;
     private readonly IComplianceSchemeMemberService _complianceSchemeSvc;
-    private readonly IComplianceSchemeContext _complianceSchemeContext;
     private readonly TimeProvider _timeProvider;
     private readonly List<HttpStatusCode> PassThroughExceptions;
 
@@ -40,14 +39,12 @@ public class WebApiGatewayClient : IWebApiGatewayClient
         IOptions<WebApiOptions> webApiOptions,
         ILogger<WebApiGatewayClient> logger,
         IComplianceSchemeMemberService complianceSchemeSvc,
-        IComplianceSchemeContext complianceSchemeContext,
         TimeProvider timeProvider)
     {
         _httpClient = httpClient;
         _tokenAcquisition = tokenAcquisition;
         _logger = logger;
         _complianceSchemeSvc = complianceSchemeSvc;
-        _complianceSchemeContext = complianceSchemeContext;
         _timeProvider = timeProvider;
         _scopes = [webApiOptions.Value.DownstreamScope];
         _httpClient.BaseAddress = new Uri(webApiOptions.Value.BaseEndpoint);
@@ -381,33 +378,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
         }
     }
 
-    public async Task<ComplianceDeclarationModel?> GetLatestComplianceDeclaration(int obligationYear)
-    {
-        await AddComplianceSchemeHeaderForCsocAsync();
-        await PrepareAuthenticatedClientAsync();
-
-        try
-        {
-            var response = await _httpClient.GetAsync($"/api/v1/prn/compliance-declarations?obligationYear={obligationYear}");
-            response.EnsureSuccessStatusCode();
-
-            var declarations = await response.Content.ReadFromJsonAsync<OrganisationComplianceDeclarationsModel>();
-            return declarations?.ComplianceDeclarations
-                .OrderByDescending(x => x.Created)
-                .FirstOrDefault();
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Error getting compliance declaration for obligation year {ObligationYear}", obligationYear);
-            throw;
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            _logger.LogError(ex, "Error deserializing compliance declaration for obligation year {ObligationYear}", obligationYear);
-            throw;
-        }
-    }
-
     public async Task<RegistrationApplicationDetails?> GetRegistrationApplicationDetails(GetRegistrationApplicationDetailsRequest request)
     {
         await PrepareAuthenticatedClientAsync();
@@ -587,16 +557,6 @@ public class WebApiGatewayClient : IWebApiGatewayClient
     private void AddComplianceSchemeHeader()
     {
         var complianceSchemeId = _complianceSchemeSvc.GetComplianceSchemeId();
-        _httpClient.AddHeaderComplianceSchemeIdIfNotNull(complianceSchemeId);
-    }
-
-    /// <summary>
-    /// Adds the compliance scheme ID for CSoC declaration requests using the session-aware resolver.
-    /// The CSoC landing route can create and select a scheme without running ComplianceSchemeIdHttpContextFilterAttribute.
-    /// </summary>
-    private async Task AddComplianceSchemeHeaderForCsocAsync()
-    {
-        var complianceSchemeId = await _complianceSchemeContext.GetComplianceSchemeIdAsync();
         _httpClient.AddHeaderComplianceSchemeIdIfNotNull(complianceSchemeId);
     }
 }

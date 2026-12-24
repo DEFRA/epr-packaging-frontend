@@ -51,8 +51,6 @@ public interface IWebApiGatewayClient
 
     Task<SubsidiaryUploadStatusDto> GetSubsidiaryUploadStatus(Guid userId, Guid organisationId);
 
-    Task<ComplianceDeclarationModel?> GetLatestComplianceDeclaration(int obligationYear);
-
     Task<RegistrationApplicationDetails?> GetRegistrationApplicationDetails(GetRegistrationApplicationDetailsRequest request);
 
     Task<byte[]?> FileDownloadAsync(string queryString);

@@ -72,17 +72,12 @@ public class CsocTests
 
     private void SetUp(
         WebApiOptions.ObligationDataType obligationData = WebApiOptions.ObligationDataType.Mixed,
-        WebApiOptions.ComplianceDeclarationStatusType complianceDeclarationStatus = WebApiOptions.ComplianceDeclarationStatusType.None,
         string serviceRole = ServiceRoleConstants.Approved)
     {
-        Context.SetUp(overrideSession: true, additionalConfig: new Dictionary<string, string?>
-            {
-                { "FeatureManagement:ShowMultiYearObligations", "false" }
-            },
+        Context.SetUp(overrideSession: true, additionalConfig: null,
             new WebApiOptions
             {
                 ObligationData = obligationData,
-                ComplianceDeclarationStatus = complianceDeclarationStatus,
                 ServiceRole = serviceRole
             });
     }

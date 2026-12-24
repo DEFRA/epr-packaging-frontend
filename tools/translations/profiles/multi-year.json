@@ -12,10 +12,7 @@
       "view": "src/FrontendSchemeRegistration.UI/Views/Shared/Partials/Prns/_ManageRecyclingObligationsTileMultiYear.cshtml",
       "figmaUrl": "https://www.figma.com/design/T6jnQSPgRrAAYGSykX5Fca/Multi-year-and-Dec-Waste?node-id=1915-112333",
       "notes": "Shared Manage recycling obligations tile (multi-year): used on direct producer and compliance scheme account home pages.",
-      "featureFlags": [
-        "ShowPrn",
-        "ShowMultiYearObligations"
-      ],
+      "featureFlags": [],
       "appSettings": {},
       "resources": [
         {
