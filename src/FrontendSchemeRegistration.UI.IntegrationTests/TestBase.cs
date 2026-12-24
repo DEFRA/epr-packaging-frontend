@@ -152,7 +152,10 @@ public abstract class TestBase
                     ["PaymentFacadeApi:BaseUrl"] = mockServerUrl,
                     ["EprAuthorizationConfig:FacadeBaseUrl"] = $"{mockServerUrl}/api/",
                     ["AccountsFacadeAPI:BaseEndpoint"] = $"{mockServerUrl}/api/",
-                    ["StartupUtcTimestampOverride"] = "2026-03-27T08:58:00Z"
+                    ["StartupUtcTimestampOverride"] = "2026-03-27T08:58:00Z",
+                    // No EPR Next Gen address, so the Azure pages are shown instead of redirecting. The tests of the
+                    // redirect set one.
+                    ["Csoc:WasteObligationsBaseAddress"] = ""
                 })
                 .AddInMemoryCollection(additionalConfig ?? new Dictionary<string, string?>())
                 .Build();

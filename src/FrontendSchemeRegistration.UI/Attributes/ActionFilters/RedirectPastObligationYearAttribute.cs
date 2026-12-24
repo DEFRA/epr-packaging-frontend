@@ -42,7 +42,7 @@ public class RedirectPastObligationYearFilter(
                 // After a form sent from a page that was open before the switch to CDP, the certificate page redirects to
                 // CDP, which that page's content security policy blocks unless the address is marked.
                 var marker = HttpMethods.IsPost(context.HttpContext.Request.Method)
-                    ? await RedirectToCdpFilter.AfterSubmitAsync(featureManager)
+                    ? RedirectToCdpFilter.AfterSubmit()
                     : null;
                 context.Result = PrnsObligationController.RedirectToComplianceCertificate(marker);
                 return;

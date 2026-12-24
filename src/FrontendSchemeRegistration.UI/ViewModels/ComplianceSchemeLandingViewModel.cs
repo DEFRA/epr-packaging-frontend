@@ -43,7 +43,7 @@ public class ComplianceSchemeLandingViewModel
     public CsocViewModel? CsocViewModel { get; set; }
 
     /// <summary>
-    ///     The 'Manage recycling obligations' tile's link to EPR Next Gen when ShowPrnsOnCdp is on; null keeps the
+    ///     The 'Manage recycling obligations' tile's link to EPR Next Gen; null (no EPR Next Gen address) keeps the
     ///     packaging link.
     /// </summary>
     public string? ManageObligationsHref { get; set; }

@@ -71,13 +71,10 @@ public class RedirectPastObligationYearAttributeTests
         _delegateMock.Verify(next => next(), Times.Never);
     }
 
-    [TestCase("POST", true, true)]
-    [TestCase("POST", false, false)]
-    [TestCase("GET", true, false)]
-    public async Task OnActionExecutionAsync_MarksTheRedirect_OnlyAfterAFormIsSentWhileRedirectingToCdp(
-        string method, bool redirectToCdp, bool marked)
+    [TestCase("POST", true)]
+    [TestCase("GET", false)]
+    public async Task OnActionExecutionAsync_MarksTheRedirect_OnlyAfterAFormIsSent(string method, bool marked)
     {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         _session.PrnSession.SelectedObligationYear = 2025;
         var context = CreateContext();
         context.HttpContext.Request.Method = method;

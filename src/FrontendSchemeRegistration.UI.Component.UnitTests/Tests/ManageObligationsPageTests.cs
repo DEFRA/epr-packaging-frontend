@@ -215,24 +215,6 @@ public class ManageObligationsPageTests
     }
 
     [Test]
-    public async Task WhenShowPrnsOnCdpDisabled_KeepsPackagingAwaitingAcceptanceLinks()
-    {
-        SetUp(
-            showMultiYearObligations: true,
-            showPrnsOnCdp: false,
-            obligationData: WebApiOptions.ObligationDataType.Mixed);
-        await Context.Client.AuthenticateDefaultUser();
-        SetProducerSession();
-
-        var response = await Context.Client.GetAsync(ObligationsHomePath);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().Contain($"href=\"{PagePaths.Prns.ShowAwaitingAcceptance}\"");
-        content.Should().NotContain("/prns?year=");
-    }
-
-    [Test]
     public async Task WhenNoObligations_AndMultiYearEnabled_MeetingObligationsRendersLocalizedContentForSelectedYear()
     {
         SetUp(
@@ -375,13 +357,11 @@ public class ManageObligationsPageTests
         bool showMultiYearObligations,
         WebApiOptions.ObligationDataType obligationData,
         WebApiOptions.PrnOrganisationDataType prnOrganisationData = WebApiOptions.PrnOrganisationDataType.Default,
-        string? startupUtcTimestampOverride = null,
-        bool showPrnsOnCdp = false)
+        string? startupUtcTimestampOverride = null)
     {
         var additionalConfig = new Dictionary<string, string?>
         {
-            { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() },
-            { "FeatureManagement:ShowPrnsOnCdp", showPrnsOnCdp.ToString().ToLowerInvariant() }
+            { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() }
         };
 
         if (startupUtcTimestampOverride is not null)

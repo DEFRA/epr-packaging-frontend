@@ -68,16 +68,12 @@ public class RedirectToCdpFilter(
     /// <summary>
     ///     The route values for the page that follows a form, marked when that page redirects to CDP.
     /// </summary>
-    public static async Task<RouteValueDictionary> AfterSubmitAsync(
-        IFeatureManager featureManager,
-        object? routeValues = null,
-        string marker = AfterSubmitQuery)
+    public static RouteValueDictionary AfterSubmit(object? routeValues = null, string marker = AfterSubmitQuery)
     {
-        var values = new RouteValueDictionary(routeValues);
-        if (await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
+        var values = new RouteValueDictionary(routeValues)
         {
-            values[marker] = true;
-        }
+            [marker] = true
+        };
 
         return values;
     }
@@ -129,7 +125,6 @@ public class RedirectToCdpFilter(
     private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)
     {
         if (!HttpMethods.IsGet(context.HttpContext.Request.Method) ||
-            !await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp) ||
             !await IsPageEnabledAsync())
         {
             return null;

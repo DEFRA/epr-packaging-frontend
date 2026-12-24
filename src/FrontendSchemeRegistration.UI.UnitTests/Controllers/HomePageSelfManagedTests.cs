@@ -516,9 +516,8 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
     }
 
     [Test]
-    public async Task VisitHomePageSelfManaged_WhenShowPrnsOnCdpEnabled_LinksManageObligationsToWasteObligationsChooseYear()
+    public async Task VisitHomePageSelfManaged_LinksManageObligationsToWasteObligationsChooseYear()
     {
-        FeatureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         CsocOptions.WasteObligationsBaseAddress = "https://waste-obligations/";
         ArrangeHomePage();
 
@@ -529,21 +528,8 @@ public class HomePageSelfManagedTests : FrontendSchemeRegistrationTestBase
     }
 
     [Test]
-    public async Task VisitHomePageSelfManaged_WhenShowPrnsOnCdpDisabled_KeepsPackagingManageObligationsLink()
+    public async Task VisitHomePageSelfManaged_WithoutWasteObligationsAddress_KeepsPackagingManageObligationsLink()
     {
-        FeatureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
-        CsocOptions.WasteObligationsBaseAddress = "https://waste-obligations/";
-        ArrangeHomePage();
-
-        var result = await SystemUnderTest.VisitHomePageSelfManaged() as ViewResult;
-
-        result!.Model.As<HomePageSelfManagedViewModel>().ManageObligationsHref.Should().BeNull();
-    }
-
-    [Test]
-    public async Task VisitHomePageSelfManaged_WhenShowPrnsOnCdpEnabledWithoutWasteObligationsAddress_KeepsPackagingManageObligationsLink()
-    {
-        FeatureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         CsocOptions.WasteObligationsBaseAddress = null;
         ArrangeHomePage();
 

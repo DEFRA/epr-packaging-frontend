@@ -89,8 +89,7 @@ public class ComplianceSchemeLandingController(
                 csocOptions.Value,
                 csocObligationViewModel,
                 session.RegistrationSession),
-            ManageObligationsHref = await CsocHelper.GetManageObligationsHrefAsync(
-                featureManager,
+            ManageObligationsHref = CsocHelper.GetManageObligationsHref(
                 csocOptions.Value,
                 organisation,
                 session.RegistrationSession)

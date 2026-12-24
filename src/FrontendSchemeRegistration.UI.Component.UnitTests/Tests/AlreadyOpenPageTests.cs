@@ -14,7 +14,7 @@ using UI.Constants;
 using UI.Sessions;
 
 /// <summary>
-///     Forms sent from an Azure page that was already open when ShowPrnsOnCdp was switched on. Its content security
+///     Forms sent from an Azure page that was already open when the redirect to CDP was switched on. Its content security
 ///     policy blocks a form post that is redirected to CDP, so what follows the post must be a page, not a redirect.
 /// </summary>
 public class AlreadyOpenPageTests
@@ -136,8 +136,8 @@ public class AlreadyOpenPageTests
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "FeatureManagement:ShowMultiYearObligations", "true" },
-                { "FeatureManagement:ShowPrnsOnCdp", "true" }
+                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress },
+                { "FeatureManagement:ShowMultiYearObligations", "true" }
             },
             new WebApiOptions
             {

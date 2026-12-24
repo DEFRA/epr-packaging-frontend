@@ -20,7 +20,7 @@ public class PrnObligationViewModel
     public int NumberOfPrnsAwaitingAcceptance { get; set; }
 
     /// <summary>
-    ///     Accept-or-reject list. With ShowPrnsOnCdp on, opening it redirects to EPR Next Gen.
+    ///     Accept-or-reject list. Opening it redirects to EPR Next Gen.
     /// </summary>
     public string AcceptRejectPrnsHref => PagePaths.Prns.ShowAwaitingAcceptance;
 

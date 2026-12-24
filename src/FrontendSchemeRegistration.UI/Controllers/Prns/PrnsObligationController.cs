@@ -247,16 +247,12 @@ public class PrnsObligationController : Controller
         if (model.SelectedYear.Value == model.CsocUnavailablePastYear)
         {
             var certificate = RedirectToComplianceCertificate();
-            certificate.RouteValues = await RedirectToCdpFilter.AfterSubmitAsync(_featureManager);
+            certificate.RouteValues = RedirectToCdpFilter.AfterSubmit();
             return certificate;
         }
 
         // The redirect to CDP only sees the address, so the chosen year has to be on it.
-        var routeValues = await _featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)
-            ? await RedirectToCdpFilter.AfterSubmitAsync(_featureManager, new { year = model.SelectedYear.Value })
-            : null;
-
-        return RedirectToAction(nameof(ObligationsHome), routeValues);
+        return RedirectToAction(nameof(ObligationsHome), RedirectToCdpFilter.AfterSubmit(new { year = model.SelectedYear.Value }));
     }
 
     /// <summary>

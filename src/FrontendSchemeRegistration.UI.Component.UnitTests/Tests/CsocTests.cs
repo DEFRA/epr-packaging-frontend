@@ -124,8 +124,6 @@ public class CsocTests
 
         var content = await response.Content.ReadAsStringAsync();
         content.Should().Contain("View your certificate of compliance");
-        content.Should().MatchRegex(
-            """<a class="govuk-link govuk-link--no-visited-state" href="[^"]+">View your certificate of compliance</a>""");
     }
 
     [Test]

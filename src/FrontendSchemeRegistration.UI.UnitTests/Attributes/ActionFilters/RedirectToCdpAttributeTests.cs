@@ -47,7 +47,6 @@ public class RedirectToCdpAttributeTests
         _originalUiCulture = CultureInfo.CurrentUICulture;
         _next = new Mock<ActionExecutionDelegate>();
         _featureManager = new Mock<IFeatureManager>();
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(true);
         _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrn)).ReturnsAsync(true);
         _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
         _complianceSchemeService = new Mock<IComplianceSchemeService>();
@@ -318,18 +317,6 @@ public class RedirectToCdpAttributeTests
         redirect.ControllerName.Should().Be("ComplianceSchemeLanding");
         redirect.ActionName.Should().Be("Get");
         _next.Verify(next => next(), Times.Never);
-    }
-
-    [Test]
-    public async Task CallsNext_WhenTheRedirectIsSwitchedOff()
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(false);
-        var context = CreateContext("?year=2027");
-
-        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeNull();
-        _next.Verify(next => next(), Times.Once);
     }
 
     [Test]

@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.FeatureManagement;
 using Moq;
 
 public class PrnsRejectControllerTests
@@ -18,7 +17,6 @@ public class PrnsRejectControllerTests
     private Mock<IPrnService> _mockPrnService;
     private Mock<IDownloadPrnService> _mockDownloadPrnService;
 
-    private Mock<IFeatureManager> _featureManagerMock;
     private PrnsRejectController _sut;
 
     private static readonly IFixture _fixture = new Fixture();
@@ -28,8 +26,7 @@ public class PrnsRejectControllerTests
     {
         this._mockPrnService = new Mock<IPrnService>();
         _mockDownloadPrnService = new Mock<IDownloadPrnService>();
-        _featureManagerMock = new Mock<IFeatureManager>();
-        _sut = new PrnsRejectController(_mockPrnService.Object, _mockDownloadPrnService.Object, _featureManagerMock.Object);
+        _sut = new PrnsRejectController(_mockPrnService.Object, _mockDownloadPrnService.Object);
 
         _sut.ControllerContext = new ControllerContext
         {
@@ -87,11 +84,9 @@ public class PrnsRejectControllerTests
         _mockPrnService.Verify(x => x.RejectPrnAsync(model.ExternalId), Times.Once);
     }
 
-    [TestCase(false, null)]
-    [TestCase(true, true)]
-    public async Task RejectingANote_MarksTheNextAddress_OnlyWhenRedirectingToCdp(bool redirectToCdp, bool? marked)
+    [TestCase(true)]
+    public async Task RejectingANote_MarksTheNextAddress(bool? marked)
     {
-        _featureManagerMock.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp)).ReturnsAsync(redirectToCdp);
         var model = new PrnViewModel { ExternalId = Guid.NewGuid() };
 
         var result = await _sut.ConfirmRejectSinglePrnPassThrough(model) as RedirectToActionResult;

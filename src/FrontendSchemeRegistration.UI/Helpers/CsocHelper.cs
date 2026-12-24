@@ -96,22 +96,14 @@ public static class CsocHelper
     }
 
     /// <summary>
-    ///     The account home tile's link to EPR Next Gen Manage Obligations (its 'Choose a year' page) when
-    ///     ShowPrnsOnCdp is on, or null to keep the packaging link.
+    ///     The account home tile's link to EPR Next Gen Manage Obligations (its 'Choose a year' page), or null when
+    ///     there is no EPR Next Gen address to link to.
     /// </summary>
-    public static async Task<string?> GetManageObligationsHrefAsync(
-        IFeatureManager featureManager,
+    public static string? GetManageObligationsHref(
         CsocOptions options,
         Organisation organisation,
-        RegistrationSession? registrationSession)
-    {
-        if (!await featureManager.IsEnabledAsync(FeatureFlags.ShowPrnsOnCdp))
-        {
-            return null;
-        }
-
-        return GetChooseObligationYearUrl(options.WasteObligationsBaseAddress, organisation, registrationSession);
-    }
+        RegistrationSession? registrationSession) =>
+        GetChooseObligationYearUrl(options.WasteObligationsBaseAddress, organisation, registrationSession);
 
     /// <summary>
     ///     The EPR Next Gen 'Choose a year' page for the organisation (producer) or selected compliance scheme, which

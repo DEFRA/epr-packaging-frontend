@@ -142,28 +142,6 @@ public class CdpRedirectTests
         response.Headers.Location!.ToString().Should().EndWith(PagePaths.ComplianceSchemeLanding);
     }
 
-    [Test]
-    public async Task WithTheRedirectSwitchedOff_ShowsTheAzurePage()
-    {
-        SetUp(redirect: false);
-        await Context.Client.AuthenticateDefaultUser();
-        Context.GetSessionStore().Session.Set(
-            nameof(FrontendSchemeRegistrationSession),
-            JsonSerializer.SerializeToUtf8Bytes(new FrontendSchemeRegistrationSession
-            {
-                UserData = new UserData
-                {
-                    ServiceRole = ServiceRoleConstants.Approved,
-                    Organisations = [new Organisation { Id = Guid.NewGuid(), OrganisationRole = OrganisationRoles.Producer }]
-                }
-            }));
-
-        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.ChooseYear}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("name=\"SelectedYear\"");
-    }
-
     [TearDown]
     public void TearDown()
     {
@@ -172,7 +150,6 @@ public class CdpRedirectTests
 
     private void SetUp(
         string organisationRole = OrganisationRoles.Producer,
-        bool redirect = true,
         bool severalSchemes = false)
     {
         Context.SetUp(
@@ -180,8 +157,8 @@ public class CdpRedirectTests
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "FeatureManagement:ShowMultiYearObligations", "true" },
-                { "FeatureManagement:ShowPrnsOnCdp", redirect ? "true" : "false" }
+                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress },
+                { "FeatureManagement:ShowMultiYearObligations", "true" }
             },
             new WebApiOptions
             {
