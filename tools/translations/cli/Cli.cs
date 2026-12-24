@@ -46,11 +46,11 @@ internal static class Cli
         Console.WriteLine("Translation workbook export/import tool");
         Console.WriteLine();
         Console.WriteLine("Usage:");
-        Console.WriteLine("  dotnet run --project tools/translations/cli/cli.csproj -- export --profile csoc [--output translations/welsh-translations/csoc]");
-        Console.WriteLine("  dotnet run --project tools/translations/cli/cli.csproj -- import --profile csoc [--input translations/welsh-translations/csoc]");
+        Console.WriteLine("  dotnet run --project tools/translations/cli/cli.csproj -- export --profile <profile> [--output translations/welsh-translations/<profile>]");
+        Console.WriteLine("  dotnet run --project tools/translations/cli/cli.csproj -- import --profile <profile> [--input translations/welsh-translations/<profile>]");
         Console.WriteLine();
         Console.WriteLine("Options:");
-        Console.WriteLine("  --profile       Profile name or profile JSON path. Defaults to csoc.");
+        Console.WriteLine("  --profile       Profile name or profile JSON path, such as multi-year. Required.");
         Console.WriteLine("  --output        Export output directory. Defaults to the profile defaultOutputPath.");
         Console.WriteLine("  --input         Import workbook or directory. Defaults to the profile defaultOutputPath.");
         Console.WriteLine("  --project-root  Repository root. Defaults to auto-detection from the current directory.");

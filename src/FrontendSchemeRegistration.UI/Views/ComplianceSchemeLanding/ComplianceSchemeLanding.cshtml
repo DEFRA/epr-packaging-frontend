@@ -229,12 +229,7 @@
                                         ManageObligationsHref = Model.ManageObligationsHref
                                     };
                                 }
-                                <feature name="@FeatureFlags.ShowMultiYearObligations">
-                                    @await Html.PartialAsync("Partials/Prns/_ManageRecyclingObligationsTileMultiYear", prnTileModel)
-                                </feature>
-                                <feature name="@FeatureFlags.ShowMultiYearObligations" negate="true">
-                                    @await Html.PartialAsync("Partials/Prns/_ManageRecyclingObligationsTile", prnTileModel)
-                                </feature>
+                                @await Html.PartialAsync("Partials/Prns/_ManageRecyclingObligationsTileMultiYear", prnTileModel)
                             </div>
                         </div>
                     </div>

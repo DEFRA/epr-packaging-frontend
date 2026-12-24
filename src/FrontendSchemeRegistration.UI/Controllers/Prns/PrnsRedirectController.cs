@@ -121,13 +121,11 @@ public class PrnsRedirectController : Controller
     [HttpPost]
     [RedirectToCdp(CdpPage.ChooseYear)]
     [Route(PagePaths.Prns.ChooseYear)]
-    [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     public IActionResult ChooseYear() => Home();
 
     [HttpGet]
     [RedirectToCdp(CdpPage.ComplianceRecord)]
     [Route(PagePaths.Prns.ComplianceCertificate)]
-    [FeatureGate(FeatureFlags.ShowMultiYearObligations)]
     public IActionResult ComplianceCertificate() => Home();
 
     private RedirectResult Home() => Redirect($"~{PagePaths.Root}");

@@ -13,8 +13,7 @@
       "figmaUrl": null,
       "notes": "Search PRNs and PERNs page: December Waste acceptance-year message shown against awaiting-acceptance rows.",
       "featureFlags": [
-        "ShowPrn",
-        "ShowDecemberWaste"
+        "ShowPrn"
       ],
       "appSettings": {},
       "resources": [

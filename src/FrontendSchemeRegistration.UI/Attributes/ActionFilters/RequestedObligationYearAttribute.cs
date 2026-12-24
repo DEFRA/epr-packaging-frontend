@@ -10,7 +10,6 @@ using FrontendSchemeRegistration.UI.Sessions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.FeatureManagement;
 
 /// <summary>
 ///     Applies a year passed on the query string of a GET request as the selected obligation year. 2025 and
@@ -21,7 +20,6 @@ public class RequestedObligationYearAttribute() : TypeFilterAttribute(typeof(Req
 
 public class RequestedObligationYearFilter(
     ISessionManager<FrontendSchemeRegistrationSession> sessionManager,
-    IFeatureManager featureManager,
     TimeProvider timeProvider) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -30,8 +28,7 @@ public class RequestedObligationYearFilter(
         var yearQuery = context.HttpContext.Request.Query["year"].LastOrDefault();
 
         if (!HttpMethods.IsGet(context.HttpContext.Request.Method)
-            || !int.TryParse(yearQuery, out var requestedYear)
-            || !await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations))
+            || !int.TryParse(yearQuery, out var requestedYear))
         {
             await next();
             return;

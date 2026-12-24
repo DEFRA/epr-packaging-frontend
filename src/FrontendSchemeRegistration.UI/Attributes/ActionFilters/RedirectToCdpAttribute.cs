@@ -108,22 +108,17 @@ public class RedirectToCdpFilter(
             registrationSession = new RegistrationSession { SelectedComplianceScheme = schemes[0] };
         }
 
-        var isMultiYear = await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations);
-
         return GetCdpRedirect(
             context,
             organisation,
             registrationSession,
-            isMultiYear,
             // The Azure obligations pages show the year saved in the session when the address has none.
-            isMultiYear ? session?.PrnSession?.SelectedObligationYear : null);
+            session?.PrnSession?.SelectedObligationYear);
     }
 
     // The redirect runs ahead of the feature gates, so a page that is switched off is left for its gate to refuse.
     private async Task<bool> IsPageEnabledAsync() =>
-        await featureManager.IsEnabledAsync(FeatureFlags.ShowPrn) &&
-        (page is not (CdpPage.ChooseYear or CdpPage.ComplianceRecord) ||
-         await featureManager.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations));
+        await featureManager.IsEnabledAsync(FeatureFlags.ShowPrn);
 
     private async Task<List<ComplianceSchemeDto>> GetSchemesAsync(Organisation organisation)
     {
@@ -146,7 +141,7 @@ public class RedirectToCdpFilter(
     }
 
     // The year the CDP page is for, from the address, or the session for an obligations page.
-    private int? ResolveYear(HttpRequest request, bool isMultiYear, int? savedYear)
+    private int? ResolveYear(HttpRequest request, int? savedYear)
     {
         // The last value when the year is repeated, as the Azure pages read it.
         int? year = int.TryParse(
@@ -157,17 +152,11 @@ public class RedirectToCdpFilter(
             ? requestedYear
             : null;
         var currentYear = timeProvider.GetUtcNow().GetComplianceYear();
-        var isPast = (int? y) => y <= ObligationYearOptions.CsocUnavailablePastYear;
 
         if (page is CdpPage.Obligations or CdpPage.ObligationsPerMaterial)
         {
-            // The CDP obligations pages fail without a year, so one is always sent. With multi-year obligations off,
-            // the Azure pages show the current year whatever past year is asked for.
-            year ??= savedYear;
-            if (year is null || (!isMultiYear && isPast(year)))
-            {
-                year = currentYear;
-            }
+            // The CDP obligations pages fail without a year, so one is always sent.
+            year ??= savedYear ?? currentYear;
         }
 
         // Nothing can be managed beyond next year, and CDP rejects it, so show the current year.
@@ -176,30 +165,17 @@ public class RedirectToCdpFilter(
             year = currentYear;
         }
 
-        if (isMultiYear)
-        {
-            return year;
-        }
-
-        // With multi-year obligations off, the Azure PRN pages ignore the year, so a past one is not passed on.
-        if (page is CdpPage.PrnList or CdpPage.Prn && isPast(year))
-        {
-            return null;
-        }
-
-        // The CDP download is for one year, and with multi-year obligations off the Azure pages show the current one.
-        return page is CdpPage.PrnsCsv && (year is null || isPast(year)) ? currentYear : year;
+        return year;
     }
 
     private RedirectResult? GetCdpRedirect(
         ActionExecutingContext context,
         Organisation organisation,
         RegistrationSession? registrationSession,
-        bool isMultiYear,
         int? savedYear)
     {
         var routeValues = context.RouteData.Values;
-        var year = ResolveYear(context.HttpContext.Request, isMultiYear, savedYear);
+        var year = ResolveYear(context.HttpContext.Request, savedYear);
         var material = CdpMaterialSlug.From(routeValues["material"]?.ToString());
 
         var showsPastYearAsRecord =
