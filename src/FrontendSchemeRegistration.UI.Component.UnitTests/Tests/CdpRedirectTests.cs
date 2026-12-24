@@ -44,32 +44,18 @@ public class CdpRedirectTests
             .And.EndWith(cdpPage);
     }
 
-    [Test]
-    public async Task AfterASingleAccept_ForwardsToTheCdpNoteWithoutARedirect()
+    [TestCase("manage-your-recycling-obligations")]
+    [TestCase("selected-prn/" + NoteId)]
+    [TestCase("view-awaiting-acceptance-alt")]
+    public async Task WithNoCdpAddress_GoesToTheAccountHome(string azurePage)
     {
-        SetUp();
+        SetUp(address: "");
         await Context.Client.AuthenticateDefaultUser();
 
-        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.Accepted}/{NoteId}?afterSubmit=True");
+        var response = await Context.Client.GetAsync($"/report-data/{azurePage}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
-        (await response.Content.ReadAsStringAsync()).Should()
-            .Contain("<meta http-equiv=\"refresh\" content=\"0;url=https://understanding-obligations/producer/")
-            .And.Contain($"/prns/{NoteId}");
-    }
-
-    [Test]
-    public async Task AfterSelectingNotesOnAnOpenList_ForwardsToTheCdpListWithoutARedirect()
-    {
-        SetUp();
-        await Context.Client.AuthenticateDefaultUser();
-
-        var response = await Context.Client.GetAsync($"/report-data/{PagePaths.Prns.AskToAcceptMany}?afterSubmit=True");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK, "Location was {0}", response.Headers.Location);
-        (await response.Content.ReadAsStringAsync()).Should()
-            .Contain("<meta http-equiv=\"refresh\" content=\"0;url=https://understanding-obligations/producer/")
-            .And.Contain("/prns\">");
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.ToString().Should().Be("/report-data/");
     }
 
     [Test]
@@ -150,14 +136,15 @@ public class CdpRedirectTests
 
     private void SetUp(
         string organisationRole = OrganisationRoles.Producer,
-        bool severalSchemes = false)
+        bool severalSchemes = false,
+        string address = ConfigBuilder.WasteObligationsBaseAddress)
     {
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
                 { "FeatureManagement:ShowPrn", "true" },
-                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress },
+                { "Csoc:WasteObligationsBaseAddress", address },
                 { "FeatureManagement:ShowMultiYearObligations", "true" }
             },
             new WebApiOptions

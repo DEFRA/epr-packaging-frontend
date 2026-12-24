@@ -1,4 +1,4 @@
-﻿using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
+using FrontendSchemeRegistration.UI.Attributes.ActionFilters;
 using FrontendSchemeRegistration.UI.Constants;
 
 namespace FrontendSchemeRegistration.UI.Controllers.Cookies;
@@ -82,27 +82,13 @@ public class CookiesController : Controller
         _cookieService.SetCookieAcceptance(cookies == CookieAcceptance.Accept, Request.Cookies, Response.Cookies);
         TempData[CookieAcceptance.CookieAcknowledgement] = cookies;
 
-        return ReturnTo(returnUrl);
+        return LocalRedirect(returnUrl);
     }
 
     [HttpPost]
     [Route(PagePaths.AcknowledgeCookieAcceptance)]
     public async Task<LocalRedirectResult> AcknowledgeAcceptance(string returnUrl)
     {
-        return ReturnTo(returnUrl);
-    }
-
-    // The page the banner was on may redirect to CDP, which the page's content security policy blocks after a form
-    // post unless the address is marked.
-    private LocalRedirectResult ReturnTo(string returnUrl)
-    {
-        returnUrl = QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterSubmitQuery, bool.TrueString);
-
-        // A confirmation of a bulk accept is only kept on Azure when it says so, and the page open before the
-        // switch has no such marker.
-        var path = returnUrl.Split('?')[0].TrimEnd('/');
-        return LocalRedirect(path.EndsWith($"/{PagePaths.Prns.AcceptedMany}", StringComparison.OrdinalIgnoreCase)
-            ? QueryHelpers.AddQueryString(returnUrl, RedirectToCdpFilter.AfterBulkAcceptQuery, bool.TrueString)
-            : returnUrl);
+        return LocalRedirect(returnUrl);
     }
 }

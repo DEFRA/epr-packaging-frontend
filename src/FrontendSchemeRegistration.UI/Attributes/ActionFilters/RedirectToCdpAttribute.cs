@@ -52,74 +52,16 @@ public class RedirectToCdpFilter(
     TimeProvider timeProvider,
     ILogger<RedirectToCdpFilter> logger) : IAsyncActionFilter
 {
-    /// <summary>
-    ///     On the address of the page that follows a form sent from an Azure page that was already open when the
-    ///     redirect was switched on. That page's content security policy blocks a form post that is redirected to
-    ///     another site.
-    /// </summary>
-    public const string AfterSubmitQuery = "afterSubmit";
-
-    /// <summary>
-    ///     On the address of the confirmation that follows a bulk accept from such a page. CDP only confirms notes
-    ///     accepted there, so the Azure page is shown.
-    /// </summary>
-    public const string AfterBulkAcceptQuery = "afterBulkAccept";
-
-    /// <summary>
-    ///     The route values for the page that follows a form, marked when that page redirects to CDP.
-    /// </summary>
-    public static RouteValueDictionary AfterSubmit(object? routeValues = null, string marker = AfterSubmitQuery)
-    {
-        var values = new RouteValueDictionary(routeValues)
-        {
-            [marker] = true
-        };
-
-        return values;
-    }
-
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var redirect = await ConfirmsABulkAcceptAsync(context) ? null : await GetRedirectAsync(context);
+        var redirect = await GetRedirectAsync(context);
         if (redirect is null)
         {
             await next();
             return;
         }
 
-        context.Result = context.HttpContext.Request.Query.ContainsKey(AfterSubmitQuery) && redirect is RedirectResult cdp
-            ? ForwardTo(cdp.Url, context.HttpContext)
-            : redirect;
-    }
-
-    // Only the confirmation itself, and only when there are notes for it to confirm, so that the marker on any other
-    // address does not keep an Azure page open.
-    private async Task<bool> ConfirmsABulkAcceptAsync(ActionExecutingContext context)
-    {
-        if (!context.HttpContext.Request.Query.ContainsKey(AfterBulkAcceptQuery) ||
-            context.ActionDescriptor is not ControllerActionDescriptor { ActionName: nameof(PrnsAcceptController.AcceptedPrns) })
-        {
-            return false;
-        }
-
-        var session = await sessionManager.GetSessionAsync(context.HttpContext.Session);
-        return session?.PrnSession?.SelectedPrnIds is { Count: > 0 };
-    }
-
-    // A page that moves the browser on, which the content security policy allows where it blocks a redirect. If the
-    // refresh does not run, the link is what the user gets, in the language they chose.
-    private static ContentResult ForwardTo(string url, HttpContext httpContext)
-    {
-        var encodedUrl = HtmlEncoder.Default.Encode(url);
-        var language = HtmlEncoder.Default.Encode(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
-        var text = HtmlEncoder.Default.Encode(
-            httpContext.RequestServices?.GetService<IStringLocalizer<SharedResources>>()?["continue"].Value ?? "Continue");
-        return new ContentResult
-        {
-            ContentType = "text/html; charset=utf-8",
-            Content = $"<!DOCTYPE html><html lang=\"{language}\"><head><meta charset=\"utf-8\"><title>{text}</title>" +
-                      $"<meta http-equiv=\"refresh\" content=\"0;url={encodedUrl}\"></head><body><a href=\"{encodedUrl}\">{text}</a></body></html>"
-        };
+        context.Result = redirect;
     }
 
     private async Task<IActionResult?> GetRedirectAsync(ActionExecutingContext context)

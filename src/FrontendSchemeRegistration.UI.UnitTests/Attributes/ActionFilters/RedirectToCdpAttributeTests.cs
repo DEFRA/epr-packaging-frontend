@@ -60,58 +60,6 @@ public class RedirectToCdpAttributeTests
     public void TearDown() => CultureInfo.CurrentUICulture = _originalUiCulture;
 
     [Test]
-    public async Task ForwardsToTheCdpNote_WithoutARedirect_AfterASingleAccept()
-    {
-        var context = CreateContext("?afterSubmit=True", id: "11111111-1111-1111-1111-111111111111");
-
-        await CreateFilter(CdpPage.Prn).OnActionExecutionAsync(context, _next.Object);
-
-        var url = $"{BaseAddress}/producer/{OrganisationId}/prns/11111111-1111-1111-1111-111111111111";
-        context.Result.Should().BeOfType<ContentResult>().Which.Content
-            .Should().Contain($"<meta http-equiv=\"refresh\" content=\"0;url={url}\">");
-        _next.Verify(next => next(), Times.Never);
-    }
-
-    [TestCase(CdpPage.PrnList, "?afterSubmit=True", "/prns")]
-    [TestCase(CdpPage.ComplianceRecord, "?afterSubmit=True", "/obligations/compliance-record?year=2025")]
-    [TestCase(CdpPage.Obligations, "?year=2027&afterSubmit=True", "/obligations?year=2027")]
-    public async Task ForwardsToCdp_WithoutARedirect_AfterAFormIsSent(CdpPage page, string query, string expectedPath)
-    {
-        var context = CreateContext(query);
-
-        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<ContentResult>().Which.Content
-            .Should().Contain($"content=\"0;url={BaseAddress}/producer/{OrganisationId}{expectedPath}\">");
-    }
-
-    [Test]
-    public async Task CallsNext_AfterABulkAccept_SoTheAzurePageConfirmsIt()
-    {
-        _session.PrnSession.SelectedPrnIds = [Guid.NewGuid()];
-        var context = CreateContext("?afterBulkAccept=True", action: "AcceptedPrns");
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeNull();
-        _next.Verify(next => next(), Times.Once);
-    }
-
-    [TestCase("SelectMultiplePrns", true, Description = "an address other than the confirmation")]
-    [TestCase("AcceptedPrns", false, Description = "no notes to confirm")]
-    public async Task Redirects_WithTheBulkAcceptMarker_WhenThereIsNothingToConfirm(string action, bool hasNotes)
-    {
-        _session.PrnSession.SelectedPrnIds = hasNotes ? [Guid.NewGuid()] : [];
-        var context = CreateContext("?afterBulkAccept=True", action: action);
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/prns");
-        _next.Verify(next => next(), Times.Never);
-    }
-
-    [Test]
     public void Attribute_RunsBeforeTheActionFiltersThatChangeSession()
     {
         var attribute = new RedirectToCdpAttribute(CdpPage.Obligations);
@@ -228,38 +176,6 @@ public class RedirectToCdpAttributeTests
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
             .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
-    }
-
-    [TestCase("en", "Continue", "")]
-    [TestCase("cy", "Parhau", "?lang=cy")]
-    public async Task ForwardingPage_HasTheLanguageATitleAndALinkInThatLanguage(string language, string text, string query)
-    {
-        CultureInfo.CurrentUICulture = new CultureInfo(language);
-        var localizer = new Mock<IStringLocalizer<SharedResources>>();
-        localizer.Setup(x => x["continue"]).Returns(new LocalizedString("continue", text));
-        var context = CreateContext("?afterSubmit=True");
-        context.HttpContext.RequestServices = new ServiceCollection()
-            .AddSingleton(localizer.Object)
-            .BuildServiceProvider();
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        var url = $"{BaseAddress}/producer/{OrganisationId}/prns{query}";
-        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should()
-            .Contain($"<html lang=\"{language}\">")
-            .And.Contain($"<title>{text}</title>")
-            .And.Contain($"content=\"0;url={url}\">")
-            .And.Contain($"<a href=\"{url}\">{text}</a>");
-    }
-
-    [Test]
-    public async Task ForwardingPage_FallsBackToEnglishText_WhenThereIsNoLocalizer()
-    {
-        var context = CreateContext("?afterSubmit=True");
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should().Contain("<title>Continue</title>");
     }
 
     [TestCase("POST")]

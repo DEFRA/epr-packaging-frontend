@@ -40,7 +40,7 @@ public class CdpRedirectRouteMapTests
     };
 
     private static IEnumerable<(string Route, MethodInfo Action)> GetActions() =>
-        new[] { typeof(PrnsObligationController), typeof(PrnsController), typeof(PrnsAcceptController), typeof(PrnsRejectController) }
+        new[] { typeof(PrnsRedirectController), typeof(PrnsController) }
             .SelectMany(controller => controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(action => action.GetCustomAttributes<HttpGetAttribute>().Any())
             .Select(action => (Route: action.GetCustomAttribute<RouteAttribute>()!.Template, Action: action));
