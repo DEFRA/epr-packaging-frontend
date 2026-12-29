@@ -34,7 +34,6 @@ public class WebApiGatewayClientTests
     private WebApiGatewayClient _webApiGatewayClient;
     private HttpClient _httpClient;
     private Mock<IComplianceSchemeMemberService> _complianceSchemeMemberServiceMock;
-    private Mock<IComplianceSchemeContext> _complianceSchemeContextMock;
     private static readonly IFixture _fixture = new Fixture();
     private readonly FakeTimeProvider _timeProvider = new(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
@@ -45,7 +44,6 @@ public class WebApiGatewayClientTests
         _httpMessageHandlerMock = new Mock<HttpMessageHandler>();
         _httpClient = new HttpClient(_httpMessageHandlerMock.Object);
         _complianceSchemeMemberServiceMock = new Mock<IComplianceSchemeMemberService>();
-        _complianceSchemeContextMock = new Mock<IComplianceSchemeContext>();
         _webApiGatewayClient = new WebApiGatewayClient(
             _httpClient,
             _tokenAcquisitionMock.Object,
@@ -53,7 +51,6 @@ public class WebApiGatewayClientTests
             Options.Create(new WebApiOptions { DownstreamScope = "https://api.com", BaseEndpoint = "https://example.com/" }),
             _loggerMock.Object,
             _complianceSchemeMemberServiceMock.Object,
-            _complianceSchemeContextMock.Object,
             _timeProvider
         );
     }
@@ -1311,160 +1308,6 @@ public class WebApiGatewayClientTests
             .Invoking(x => x.GetSearchPrnsAsync(request))
             .Should()
             .ThrowAsync<HttpRequestException>();
-    }
-
-    [Test]
-    public async Task GetLatestComplianceDeclaration_ReturnsLatestStatus_WhenResponseContainsDeclarations()
-    {
-        var year = 2026;
-        var complianceSchemeId = Guid.NewGuid();
-        _complianceSchemeContextMock
-            .Setup(x => x.GetComplianceSchemeIdAsync())
-            .ReturnsAsync(complianceSchemeId);
-
-        HttpRequestMessage capturedRequest = null!;
-        var response = new HttpResponseMessage
-        {
-            StatusCode = HttpStatusCode.OK,
-            Content = JsonContent.Create(new OrganisationComplianceDeclarationsModel
-            {
-                ComplianceDeclarations =
-                [
-                    new ComplianceDeclarationModel
-                    {
-                        Id = "older-declaration-id",
-                        Created = new DateTimeOffset(2026, 4, 26, 14, 0, 0, TimeSpan.Zero),
-                        Status = ComplianceDeclarationStatus.Cancelled
-                    },
-                    new ComplianceDeclarationModel
-                    {
-                        Id = "6830b9d4c7e21f5a8d3e64b2",
-                        Created = new DateTimeOffset(2026, 4, 27, 14, 0, 0, TimeSpan.Zero),
-                        Status = ComplianceDeclarationStatus.Submitted
-                    }
-                ]
-            })
-        };
-
-        _httpMessageHandlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .Callback<HttpRequestMessage, CancellationToken>((request, _) => capturedRequest = request)
-            .ReturnsAsync(response);
-
-        var result = await _webApiGatewayClient.GetLatestComplianceDeclaration(year);
-
-        result.Should().NotBeNull();
-        result!.Status.Should().Be(ComplianceDeclarationStatus.Submitted);
-        result.Id.Should().Be("6830b9d4c7e21f5a8d3e64b2");
-        capturedRequest.RequestUri.Should().Be($"https://example.com/api/v1/prn/compliance-declarations?obligationYear={year}");
-        capturedRequest.Headers.GetValues("ComplianceSchemeId").Single().Should().Be(complianceSchemeId.ToString());
-    }
-
-    [Test]
-    public async Task GetLatestComplianceDeclaration_ReturnsNull_WhenNoDeclarationsReturned()
-    {
-        var response = new HttpResponseMessage
-        {
-            StatusCode = HttpStatusCode.OK,
-            Content = JsonContent.Create(new OrganisationComplianceDeclarationsModel())
-        };
-
-        _httpMessageHandlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(response);
-
-        var result = await _webApiGatewayClient.GetLatestComplianceDeclaration(2026);
-
-        result.Should().BeNull();
-    }
-
-    [Test]
-    [TestCase(HttpStatusCode.NotFound)]
-    [TestCase(HttpStatusCode.InternalServerError)]
-    public void GetLatestComplianceDeclaration_ThrowsException_WhenResponseIsUnsuccessful(HttpStatusCode statusCode)
-    {
-        var response = new HttpResponseMessage
-        {
-            StatusCode = statusCode
-        };
-
-        _httpMessageHandlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(response);
-
-        Assert.ThrowsAsync<HttpRequestException>(() => _webApiGatewayClient.GetLatestComplianceDeclaration(2026));
-    }
-
-    [Test]
-    public async Task GetLatestComplianceDeclaration_ParsesStringStatusAndReturnsLatestByCreated()
-    {
-        var content = new StringContent(
-            """
-            {
-              "complianceDeclarations": [
-                {
-                  "created": "2026-04-26T14:00:00+00:00",
-                  "status": "Cancelled"
-                },
-                {
-                  "id": "6830b9d4c7e21f5a8d3e64b2",
-                  "created": "2026-04-27T14:00:00+00:00",
-                  "status": "Submitted"
-                }
-              ]
-            }
-            """);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-
-        var response = new HttpResponseMessage
-        {
-            StatusCode = HttpStatusCode.OK,
-            Content = content
-        };
-
-        _httpMessageHandlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(response);
-
-        var result = await _webApiGatewayClient.GetLatestComplianceDeclaration(2026);
-
-        result.Should().NotBeNull();
-        result!.Status.Should().Be(ComplianceDeclarationStatus.Submitted);
-        result.Id.Should().Be("6830b9d4c7e21f5a8d3e64b2");
-    }
-
-    [Test]
-    public void GetLatestComplianceDeclaration_ThrowsJsonException_WhenPayloadInvalid()
-    {
-        var content = new StringContent("{\"complianceDeclarations\":[{\"created\":\"not-a-date\",\"status\":\"Submitted\"}]}");
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-
-        var response = new HttpResponseMessage
-        {
-            StatusCode = HttpStatusCode.OK,
-            Content = content
-        };
-
-        _httpMessageHandlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(response);
-
-        Assert.ThrowsAsync<JsonException>(() => _webApiGatewayClient.GetLatestComplianceDeclaration(2026));
     }
 
     [Test]

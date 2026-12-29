@@ -37,8 +37,7 @@ public class FrontendSchemeRegistrationController(
     IAuthorizationService authorizationService,
     INotificationService notificationService,
     TimeProvider timeProvider,
-    IOptions<CsocOptions> csocOptions,
-    IWebApiGatewayClient webApiGatewayClient)
+    IOptions<CsocOptions> csocOptions)
     : Controller
 {
 
@@ -445,12 +444,7 @@ public class FrontendSchemeRegistrationController(
         var registrationApplicationYearViewModels = await registrationApplicationYearViewModelsTask;
         var resubmissionApplicationDetails = await resubmissionApplicationDetailsTask;
 
-        var isApprovedUser = userData.ServiceRole.Parse<ServiceRole>().In(ServiceRole.Delegated, ServiceRole.Approved);
         var now = timeProvider.GetLocalNow().DateTime;
-        var csocObligationViewModel = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            webApiGatewayClient,
-            logger,
-            now.GetComplianceYear());
 
         // Note: We are reading desired values using existing service to avoid SonarQube issue for adding 8th parameter in the constructor.
         var viewModel = new HomePageSelfManagedViewModel
@@ -464,12 +458,6 @@ public class FrontendSchemeRegistrationController(
             PackagingResubmissionPeriod = packagingResubmissionPeriod,
             ComplianceYear = timeProvider.GetUtcNow().GetComplianceYear().ToString(),
             ObligationDeadline = now.GetCsocSubmissionDeadline(),
-            CsocViewModel = CsocHelper.CreateViewModel(
-                isApprovedUser,
-                organisation,
-                now,
-                csocOptions.Value,
-                csocObligationViewModel),
             // A direct producer has no selected compliance scheme, so the link uses the organisation id.
             ManageObligationsHref = CsocHelper.GetManageObligationsHref(
                 csocOptions.Value,

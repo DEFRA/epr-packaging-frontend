@@ -109,7 +109,6 @@ public abstract class FrontendSchemeRegistrationTestBase
     
     protected Mock<IResubmissionApplicationService> ResubmissionApplicationService { get; set; }
 
-    protected Mock<IWebApiGatewayClient> WebApiGatewayClient { get; set; }
     protected Mock<IOptions<GlobalVariables>> globalVariables { get; set; }
     protected FakeTimeProvider FakeTimeProvider { get; } = new();
 
@@ -153,7 +152,6 @@ public abstract class FrontendSchemeRegistrationTestBase
         RegistrationApplicationService = new Mock<IRegistrationApplicationService>();
         PaymentCalculationService = new Mock<IPaymentCalculationService>();
         ResubmissionApplicationService = new Mock<IResubmissionApplicationService>();
-        WebApiGatewayClient = new Mock<IWebApiGatewayClient>();
         FeatureManagerMock = new Mock<IFeatureManager>();
         CsocOptions = new CsocOptions();
 
@@ -166,8 +164,7 @@ public abstract class FrontendSchemeRegistrationTestBase
             AuthorizationService.Object,
             NotificationService.Object,
             FakeTimeProvider,
-            new OptionsWrapper<CsocOptions>(CsocOptions),
-            WebApiGatewayClient.Object);
+            new OptionsWrapper<CsocOptions>(CsocOptions));
         SystemUnderTest.ControllerContext.HttpContext = _httpContextMock.Object;
         SystemUnderTest.TempData = tempDataDictionaryMock.Object;
     }

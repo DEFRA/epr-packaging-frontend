@@ -15,11 +15,10 @@ public class ManageRecyclingObligationsTileTests
 
     private ComponentTestContext Context { get; } = new();
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task TileLinksToWasteObligationsChooseYear(bool showMultiYearObligations)
+    [Test]
+    public async Task TileLinksToWasteObligationsChooseYear()
     {
-        SetUp(showMultiYearObligations);
+        SetUp();
         await Context.Client.AuthenticateDefaultUser();
 
         var response = await Context.Client.GetAsync(ComplianceSchemeHomePath);
@@ -38,15 +37,13 @@ public class ManageRecyclingObligationsTileTests
         Context.Dispose();
     }
 
-    private void SetUp(bool showMultiYearObligations)
+    private void SetUp()
     {
         Context.SetUp(
             overrideSession: true,
             additionalConfig: new Dictionary<string, string?>
             {
-                { "FeatureManagement:ShowPrn", "true" },
-                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress },
-                { "FeatureManagement:ShowMultiYearObligations", showMultiYearObligations.ToString().ToLowerInvariant() }
+                { "Csoc:WasteObligationsBaseAddress", ConfigBuilder.WasteObligationsBaseAddress }
             },
             new WebApiOptions { ServiceRole = ServiceRoleConstants.Approved });
     }

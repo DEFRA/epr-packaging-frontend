@@ -151,7 +151,6 @@ public static class ServiceProviderExtension
     {
         services.AddScoped<ICompaniesHouseService, CompaniesHouseService>();
         services.AddScoped<IComplianceSchemeMemberService, ComplianceSchemeMemberService>();
-        services.AddScoped<IComplianceSchemeContext, ComplianceSchemeContext>();
         services.AddScoped<ICookieService, CookieService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IComplianceSchemeService, ComplianceSchemeService>();
@@ -198,7 +197,7 @@ public static class ServiceProviderExtension
     private static void RegisterPrnTimeProviderServices(IServiceCollection services, IConfiguration configuration)
     {
         // Check feature flags, [FeatureGate] won't work here
-        if (configuration.IsFeatureEnabled(FeatureFlags.ShowPrn) && configuration.IsFeatureEnabled(FeatureFlags.OverridePrnCurrentDateForTestingPurposes))
+        if (configuration.IsFeatureEnabled(FeatureFlags.OverridePrnCurrentDateForTestingPurposes))
         {
             var prnOptions = configuration.GetSection("Prn").Get<PrnOptions>();
             var fake = new FakeTimeProvider();

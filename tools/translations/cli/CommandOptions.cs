@@ -2,7 +2,7 @@ namespace Translations;
 
 internal sealed class CommandOptions
 {
-    public string Profile { get; private init; } = "csoc";
+    public string Profile { get; private init; } = string.Empty;
 
     public string? Output { get; private init; }
 
@@ -12,7 +12,7 @@ internal sealed class CommandOptions
 
     public static CommandOptions Parse(IReadOnlyList<string> args)
     {
-        var profile = "csoc";
+        string? profile = null;
         string? output = null;
         string? input = null;
         string? projectRoot = null;
@@ -37,6 +37,11 @@ internal sealed class CommandOptions
                 default:
                     throw new ArgumentException($"Unknown option \"{option}\".");
             }
+        }
+
+        if (profile is null)
+        {
+            throw new ArgumentException("Missing --profile.");
         }
 
         return new CommandOptions

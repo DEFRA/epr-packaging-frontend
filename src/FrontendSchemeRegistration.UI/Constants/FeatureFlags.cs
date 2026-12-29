@@ -13,7 +13,6 @@ public static class FeatureFlags
     public const string ShowSubsidiariesRemoveLink = "ShowSubsidiariesRemoveLink";
     public const string ShowSubsidiaryJoinerAndLeaverColumns = "ShowSubsidiaryJoinerAndLeaverColumns";
     public const string EnableSubsidiaryJoinerAndLeaverColumns = "EnableSubsidiaryJoinerAndLeaverColumns";
-    public const string ShowPrn = "ShowPrn";
     public const string OverridePrnCurrentDateForTestingPurposes = "OverridePrnCurrentDateForTestingPurposes";
     public const string EnableCsvDownload = "EnableCsvDownload";
     public const string EnableTransitionalPackagingUnitsColumn = "EnableTransitionalPackagingUnitsColumn";
@@ -23,8 +22,6 @@ public static class FeatureFlags
     public const string ShowSessionTimeoutWarning = "ShowSessionTimeoutWarning";
     public const string ShowYourFeedbackFooter = "ShowYourFeedbackFooter";
     public const string ShowWasteTile = "ShowWasteTile";
-    public const string ShowDecemberWaste = "ShowDecemberWaste";
-    public const string ShowMultiYearObligations = "ShowMultiYearObligations";
     public const string ShowServiceNowFooterLink = "ShowServiceNowFooterLink";
     public const string UseGraphApiForExtendedUserClaims = "UseGraphApiForExtendedUserClaims";
 

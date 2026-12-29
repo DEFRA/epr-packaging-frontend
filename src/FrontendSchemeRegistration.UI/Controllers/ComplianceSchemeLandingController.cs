@@ -30,8 +30,7 @@ public class ComplianceSchemeLandingController(
     IResubmissionApplicationService resubmissionApplicationService,
     ILogger<ComplianceSchemeLandingController> logger,
     TimeProvider timeProvider,
-    IOptions<CsocOptions> csocOptions,
-    IWebApiGatewayClient webApiGatewayClient)
+    IOptions<CsocOptions> csocOptions)
     : Controller
 {
     [HttpGet]
@@ -65,10 +64,6 @@ public class ComplianceSchemeLandingController(
             organisation, new List<string> { packagingResubmissionPeriod.DataPeriod }, session.RegistrationSession.SelectedComplianceScheme?.Id);
 
         var isApprovedUser = userData.ServiceRole.Parse<ServiceRole>().In(ServiceRole.Delegated, ServiceRole.Approved);
-        var csocObligationViewModel = await CsocHelper.TryGetCsocObligationViewModelAsync(
-            webApiGatewayClient,
-            logger,
-            complianceYear);
 
         var model = new ComplianceSchemeLandingViewModel
         {
@@ -81,13 +76,6 @@ public class ComplianceSchemeLandingController(
             PackagingResubmissionPeriod = packagingResubmissionPeriod,
             ComplianceYear = complianceYear.ToString(),
             ObligationDeadline = now.GetCsocSubmissionDeadline(),
-            CsocViewModel = CsocHelper.CreateViewModel(
-                isApprovedUser,
-                organisation,
-                now,
-                csocOptions.Value,
-                csocObligationViewModel,
-                session.RegistrationSession),
             ManageObligationsHref = CsocHelper.GetManageObligationsHref(
                 csocOptions.Value,
                 organisation,

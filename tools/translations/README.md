@@ -42,68 +42,20 @@ commit, enable the tracked hook once per clone:
 git config core.hooksPath .githooks
 ```
 
-## CSoC profile
+## Profiles
 
-The first profile is `csoc`:
-
-```bash
-dotnet run --project tools/translations/cli/cli.csproj -- export --profile csoc
-```
-
-By default this writes one workbook per CSoC page with translation entries to:
-
-```text
-translations/welsh-translations/csoc/xlsx
-```
-
-It also writes matching deterministic review JSON files to:
-
-```text
-translations/welsh-translations/csoc/json
-```
-
-Existing workbooks and JSON files are only overwritten when their translator
-notes or translation rows have changed, so repeated exports do not create Git
-diffs from workbook metadata alone. Treat the JSON files as generated review
-artifacts; the Excel workbooks remain the translator-facing files, and the
-profile and RESX files remain the source inputs.
-
-Export fails if a selected English RESX value starts or ends with whitespace.
-Move spacing into the Razor view or layout instead of preserving it in
-translator-owned strings.
-
-The current CSoC profile covers:
-
-- `/report-data/home-compliance-scheme` via `ComplianceSchemeLandingController`, where `FeatureManagement:ShowPrn` allows the CSoC bullet and paragraph in the PRN tile, plus the existing tile heading, intro and bullets.
-- `/report-data/manage-your-recycling-obligations` via `PrnsObligationController`, where `FeatureManagement:ShowPrn` allows the CSoC status card.
-- `/report-data/home-self-managed` via `FrontendSchemeRegistrationController`, where `FeatureManagement:ShowPrn` allows the same shared PRN tile and CSoC bullet and paragraph.
-- `Csoc:WasteObligationsBaseAddress`, which is used by `CsocHelper` to build statement and certificate links.
+There are two profiles, `december-waste` and `multi-year`, described below.
+Each export writes one workbook per page with translation entries to
+`translations/welsh-translations/<profile>/xlsx`, and matching deterministic
+review JSON files to `translations/welsh-translations/<profile>/json`.
 
 Shared content is exported only once. If a profiled page only reuses entries
 already included by an earlier page, export logs that there is nothing to
 include for that page and does not generate an empty workbook.
 
-To import translated workbooks:
-
-```bash
-dotnet run --project tools/translations/cli/cli.csproj -- import --profile csoc
-```
-
-By default import reads from `translations/welsh-translations/csoc/xlsx`. If
-you pass an export root directory, such as `translations/welsh-translations/csoc`
-or `/tmp/epr-packaging-csoc-translations`, import reads from its `xlsx`
-subdirectory.
-
-Blank Welsh cells preserve the existing Welsh RESX value. Conflicting non-blank translations for the same hidden translation key fail the import.
-
-Import also validates that translated values preserve source placeholders and
-markup, and that translated values do not start or end with whitespace. Use
-decoded tags such as `<strong>` in workbooks, not RESX/XML entities such as
-`&lt;strong&gt;`; the import process writes the correct RESX encoding.
-
 ## December Waste profile
 
-The second profile is `december-waste`:
+The `december-waste` profile:
 
 ```bash
 dotnet run --project tools/translations/cli/cli.csproj -- export --profile december-waste
@@ -134,7 +86,6 @@ translator-owned strings.
 The current December Waste profile covers:
 
 - `/report-data/view-awaiting-acceptance` loading the December Waste flash label for each PRN's, determining display via `IsAwaitingAcceptance` and `IsDecemberWaste` boolean. The flash label text is created from the `AvailableAcceptanceYears` year range (`int[]`);
-- `/report-data/selected-prn/[:id]` via `PrnController`, loading the December Waste flash label for the PRN, determining display via `IsAwaitingAcceptance` and `IsDecemberWaste` boolean. The flash label text is created from the `AvailableAcceptanceYears` year range (`int[]`);
 
 To import translated workbooks:
 
@@ -156,7 +107,7 @@ decoded tags such as `<strong>` in workbooks, not RESX/XML entities such as
 
 ## Multi Year profile
 
-The third profile is `multi-year`:
+The `multi-year` profile:
 
 ```bash
 dotnet run --project tools/translations/cli/cli.csproj -- export --profile multi-year
@@ -186,10 +137,7 @@ translator-owned strings.
 
 The current Multi profile covers:
 
-- `/report-data/accept-prn/{id}` - uses the `ShowMultiYearObligations` feature flag in the single PRN/PERN view to set the Confirmation Heading text;
-- `/report-data/accepted-prns` uses the `ShowMultiYearObligations` feature flag to set the `Accepted towards {0} recycling obligations` statement in the multi PRN/PERNs `AcceptedPrn` view;
-- `/report-data/home-self-managed` - uses the `ShowMultiYearObligations` feature flag to set the multi-year specific title via the `_ManageRecyclingObligationsTileMultiYear` partial view;
-- `/report-data/manage-your-recycling-obligations` - uses the `ShowMultiYearObligations` feature flag to set obligation year specific text in the partials used in the `PrnsObligation/ObligationsHome.cshtml` view;
+- `/report-data/home-self-managed` and `/report-data/home-compliance-scheme` - the Manage recycling obligations tile, from the `_ManageRecyclingObligationsTileMultiYear` partial view.
 
 To import translated workbooks:
 
@@ -227,77 +175,63 @@ If `keys` and `keyPrefixes` are omitted for a resource, all string entries from 
 
 The exporter does not crawl the whole MVC app and infer ownership by itself. A
 profile is the source of truth for which pages and RESX files belong in a
-translation export. When CSoC or another profiled journey changes, re-audit the
-profile before exporting.
+translation export. When a profiled journey changes, re-audit the profile
+before exporting.
 
-For the `csoc` profile, use discovery paths rather than only checking the
-files currently named in the profile:
+Use discovery paths rather than only checking the files currently named in the
+profile:
 
-1. Find current CSoC entry points:
-
-   ```bash
-   rg -n "Csoc|CSoC|CsocViewModel|Partials/Csoc|ComplianceDeclarationStatus|certificate of compliance|statement of compliance"  
-   ```
+1. Find the journey's entry points: search for its route constants in
+   `src/FrontendSchemeRegistration.Application/Constants/PagePaths.cs`, its
+   controllers and its partial views.
 
 2. For each hit, trace from the controller action or helper back to the route,
-   feature gates and app settings. Check route constants in
-   `src/FrontendSchemeRegistration.Application/Constants/PagePaths.cs`, action
-   attributes such as `[Route(...)]` and `[FeatureGate(...)]`, and any calls to
-   `CsocHelper.CreateViewModel` or `IFeatureManager.IsEnabledAsync`.
+   feature gates and app settings: action attributes such as `[Route(...)]` and
+   `[FeatureGate(...)]`, and any calls to `IFeatureManager.IsEnabledAsync`.
 
-3. Trace each matching controller endpoint to its Razor view. For CSoC this
-   currently starts with:
-   - `ComplianceSchemeLandingController` / `/report-data/home-compliance-scheme`
-   - `FrontendSchemeRegistrationController` / `/report-data/home-self-managed`
-   - `PrnsObligationController` / `/report-data/manage-your-recycling-obligations`
+3. Trace each matching controller endpoint to its Razor view, then follow every
+   partial, view component or localizer call in that view. For the `multi-year`
+   profile this is `Partials/Prns/_ManageRecyclingObligationsTileMultiYear`,
+   rendered by `/report-data/home-self-managed` and
+   `/report-data/home-compliance-scheme`.
 
-4. In those views, follow every CSoC partial, view component or localizer call,
-   such as:
-   - `Partials/Prns/_ManageRecyclingObligationsTile`
-   - `Partials/Csoc/_LandingBullet`
-   - `Partials/Csoc/_LandingParagraph`
-   - `Partials/Csoc/_ObligationsHome`
-
-5. For each view or partial, find the matching English RESX file under
+4. For each view or partial, find the matching English RESX file under
    `src/FrontendSchemeRegistration.UI/Resources`. Use the MVC resource path
    convention first, then confirm by searching for the resource keys used by
-   the Razor file. Shared CSoC partial resources are currently under:
+   the Razor file.
 
-   ```text
-   src/FrontendSchemeRegistration.UI/Resources/Views/Shared/Partials/Csoc
-   ```
+5. Add any new `.en.resx` file to the profile under
+   `tools/translations/profiles`. If only some entries in the file belong to
+   the journey, add `keys` or `keyPrefixes` to the resource entry. If the whole
+   file belongs to the page, omit both and the exporter will include every
+   string entry.
 
-6. Add any new `.en.resx` file to `tools/translations/profiles/csoc.json`.
-   If only some entries in the file are CSoC-specific, add `keys` or
-   `keyPrefixes` to the resource entry. If the whole file belongs to the page,
-   omit both and the exporter will include every string entry.
-
-7. Keep a page in the profile even if it only renders shared CSoC resources
-   already owned by another page. The exporter will log that there is nothing
-   to include and skip the empty workbook, while the profile still records that
+6. Keep a page in the profile even if it only renders shared resources already
+   owned by another page. The exporter will log that there is nothing to
+   include and skip the empty workbook, while the profile still records that
    the route was audited.
 
-8. Record the feature flags and app settings that control visibility. For CSoC,
-   check `FeatureManagement:ShowPrn` and `Csoc:WasteObligationsBaseAddress`.
+7. Record the feature flags and app settings that control visibility, such as
+   `FeatureManagement:EnableCsvDownload`.
 
-9. Export to a scratch directory and inspect the row counts and skipped-page
+8. Export to a scratch directory and inspect the row counts and skipped-page
    logs:
 
    ```bash
-   dotnet run --project tools/translations/cli/cli.csproj -- export --profile csoc --output /tmp/epr-packaging-csoc-translations
+   dotnet run --project tools/translations/cli/cli.csproj -- export --profile multi-year --output /tmp/epr-packaging-multi-year-translations
    ```
 
-10. Import from the scratch export to prove the hidden translation keys still map
-    back to real source and Welsh RESX files:
+9. Import from the scratch export to prove the hidden translation keys still map
+   back to real source and Welsh RESX files:
 
 ```bash
-dotnet run --project tools/translations/cli/cli.csproj -- import --profile csoc --input /tmp/epr-packaging-csoc-translations
+dotnet run --project tools/translations/cli/cli.csproj -- import --profile multi-year --input /tmp/epr-packaging-multi-year-translations
 ```
 
-11. Once the profile is correct, regenerate the default workbooks:
+10. Once the profile is correct, regenerate the default workbooks:
 
 ```bash
-dotnet run --project tools/translations/cli/cli.csproj -- export --profile csoc
+dotnet run --project tools/translations/cli/cli.csproj -- export --profile multi-year
 ```
 
 Do not create Welsh translations manually. Only import or copy Welsh text from
