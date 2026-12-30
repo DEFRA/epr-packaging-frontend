@@ -59,6 +59,12 @@ public class RedirectToCdpAttributeTests
     [TearDown]
     public void TearDown() => CultureInfo.CurrentUICulture = _originalUiCulture;
 
+    // Every link to Waste Obligations says the language, English included.
+    private static string InEnglish(string url) => url + (url.Contains('?') ? "&lang=en" : "?lang=en");
+
+    // The same address inside an HTML attribute, where the ampersand is escaped.
+    private static string InEnglishInHtml(string url) => url + (url.Contains('?') ? "&amp;lang=en" : "?lang=en");
+
     [Test]
     public async Task ForwardsToTheCdpNote_WithoutARedirect_AfterASingleAccept()
     {
@@ -66,7 +72,7 @@ public class RedirectToCdpAttributeTests
 
         await CreateFilter(CdpPage.Prn).OnActionExecutionAsync(context, _next.Object);
 
-        var url = $"{BaseAddress}/producer/{OrganisationId}/prns/11111111-1111-1111-1111-111111111111";
+        var url = InEnglish($"{BaseAddress}/producer/{OrganisationId}/prns/11111111-1111-1111-1111-111111111111");
         context.Result.Should().BeOfType<ContentResult>().Which.Content
             .Should().Contain($"<meta http-equiv=\"refresh\" content=\"0;url={url}\">");
         _next.Verify(next => next(), Times.Never);
@@ -82,7 +88,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<ContentResult>().Which.Content
-            .Should().Contain($"content=\"0;url={BaseAddress}/producer/{OrganisationId}{expectedPath}\">");
+            .Should().Contain($"content=\"0;url={InEnglishInHtml($"{BaseAddress}/producer/{OrganisationId}{expectedPath}")}\">");
     }
 
     [Test]
@@ -107,7 +113,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/prns");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/prns"));
         _next.Verify(next => next(), Times.Never);
     }
 
@@ -158,7 +164,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
 
         var redirect = context.Result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+        redirect.Url.Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
         redirect.Permanent.Should().BeFalse();
         _next.Verify(next => next(), Times.Never);
     }
@@ -174,7 +180,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/cso/{schemeId}/obligations?year=2027");
+            .Should().Be(InEnglish($"{BaseAddress}/cso/{schemeId}/obligations?year=2027"));
     }
 
     [Test]
@@ -200,7 +206,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026"));
     }
 
     [TestCase(CdpPage.PrnList, "/prns")]
@@ -213,7 +219,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
     }
 
     [TestCase("", "/obligations/prns.csv?year=2026")]
@@ -227,10 +233,10 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.PrnsCsv).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
     }
 
-    [TestCase("en", "Continue", "")]
+    [TestCase("en", "Continue", "?lang=en")]
     [TestCase("cy", "Parhau", "?lang=cy")]
     public async Task ForwardingPage_HasTheLanguageATitleAndALinkInThatLanguage(string language, string text, string query)
     {
@@ -284,7 +290,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026"));
     }
 
     [Test]
@@ -299,7 +305,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/cso/{schemeId}/obligations?year=2027");
+            .Should().Be(InEnglish($"{BaseAddress}/cso/{schemeId}/obligations?year=2027"));
         _session.RegistrationSession.SelectedComplianceScheme.Should().BeNull();
     }
 
@@ -399,7 +405,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
     }
 
     [Test]
@@ -412,7 +418,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026"));
     }
 
     [TestCase("Aluminium", "aluminium")]
@@ -431,7 +437,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.ObligationsPerMaterial).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations/{cdpMaterial}?year=2027");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations/{cdpMaterial}?year=2027"));
     }
 
     [TestCase("Totals")]
@@ -443,7 +449,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(CdpPage.ObligationsPerMaterial).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027"));
     }
 
     [TestCase(CdpPage.Obligations, "?year=2025", "/obligations?year=2026")]
@@ -458,7 +464,7 @@ public class RedirectToCdpAttributeTests
         await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be($"{BaseAddress}/producer/{OrganisationId}{expectedPath}");
+            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
     }
 
     private RedirectToCdpFilter CreateFilter(CdpPage page) => new(
