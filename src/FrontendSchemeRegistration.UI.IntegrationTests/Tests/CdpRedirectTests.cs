@@ -18,7 +18,6 @@ public class CdpRedirectTests(string organisationRole) : TestBase
         await ReconfigureAsync(
             new Dictionary<string, string?>
             {
-                ["FeatureManagement:ShowMultiYearObligations"] = "true",
                 ["Csoc:WasteObligationsBaseAddress"] = CdpBaseAddress
             },
             new WebApiOptions { OrganisationRole = organisationRole },

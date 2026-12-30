@@ -322,6 +322,14 @@ public sealed class TranslationExportImportTests
     }
 
     [Test]
+    public void CommandOptions_Parse_WhenProfileIsMissing_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => CommandOptions.Parse(["--output", "exports"]));
+
+        Assert.That(exception!.Message, Is.EqualTo("Missing --profile."));
+    }
+
+    [Test]
     public void CommandOptions_Parse_WhenOptionIsUnknown_Throws()
     {
         var exception = Assert.Throws<ArgumentException>(() => CommandOptions.Parse(["--unexpected"]));

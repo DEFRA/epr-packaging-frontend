@@ -13,7 +13,6 @@ public class WebApiOptions
         DateTimeOffset.Parse("2026-03-27T08:58:00Z", CultureInfo.InvariantCulture);
 
     public ObligationDataType ObligationData { get; set; }
-    public ComplianceDeclarationStatusType ComplianceDeclarationStatus { get; set; }
     public PrnSearchDataType PrnSearchData { get; set; }
     public PrnOrganisationDataType PrnOrganisationData { get; set; }
     public string ServiceRole { get; set; } = "Approved Person";
@@ -81,13 +80,6 @@ public class WebApiOptions
         ///     No PRNs or PERNs at all.
         /// </summary>
         None
-    }
-
-    public enum ComplianceDeclarationStatusType
-    {
-        None,
-        Submitted,
-        Cancelled
     }
 
     public enum PrnOrganisationDataType

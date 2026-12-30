@@ -36,7 +36,6 @@ public class HomePageSelfManagedViewModel
 
     public SubmissionPeriod PackagingResubmissionPeriod { get; set; }
     
-    public CsocViewModel? CsocViewModel { get; set; }
 
     /// <summary>
     ///     The 'Manage recycling obligations' tile's link to EPR Next Gen; null (no EPR Next Gen address) keeps the

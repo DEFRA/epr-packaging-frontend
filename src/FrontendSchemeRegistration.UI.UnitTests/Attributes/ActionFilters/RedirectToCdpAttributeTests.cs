@@ -23,7 +23,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
-using Microsoft.FeatureManagement;
 using Moq;
 using UI.Attributes.ActionFilters;
 using UI.Sessions;
@@ -38,7 +37,6 @@ public class RedirectToCdpAttributeTests
     private FrontendSchemeRegistrationSession _session = null!;
     private Organisation _organisation = null!;
     private Mock<IComplianceSchemeService> _complianceSchemeService = null!;
-    private Mock<IFeatureManager> _featureManager = null!;
     private CultureInfo _originalUiCulture = null!;
 
     [SetUp]
@@ -46,9 +44,6 @@ public class RedirectToCdpAttributeTests
     {
         _originalUiCulture = CultureInfo.CurrentUICulture;
         _next = new Mock<ActionExecutionDelegate>();
-        _featureManager = new Mock<IFeatureManager>();
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowPrn)).ReturnsAsync(true);
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(true);
         _complianceSchemeService = new Mock<IComplianceSchemeService>();
         _sessionManager = new Mock<ISessionManager<FrontendSchemeRegistrationSession>>();
         _session = new FrontendSchemeRegistrationSession();
@@ -61,61 +56,6 @@ public class RedirectToCdpAttributeTests
 
     // Every link to Waste Obligations says the language, English included.
     private static string InEnglish(string url) => url + (url.Contains('?') ? "&lang=en" : "?lang=en");
-
-    // The same address inside an HTML attribute, where the ampersand is escaped.
-    private static string InEnglishInHtml(string url) => url + (url.Contains('?') ? "&amp;lang=en" : "?lang=en");
-
-    [Test]
-    public async Task ForwardsToTheCdpNote_WithoutARedirect_AfterASingleAccept()
-    {
-        var context = CreateContext("?afterSubmit=True", id: "11111111-1111-1111-1111-111111111111");
-
-        await CreateFilter(CdpPage.Prn).OnActionExecutionAsync(context, _next.Object);
-
-        var url = InEnglish($"{BaseAddress}/producer/{OrganisationId}/prns/11111111-1111-1111-1111-111111111111");
-        context.Result.Should().BeOfType<ContentResult>().Which.Content
-            .Should().Contain($"<meta http-equiv=\"refresh\" content=\"0;url={url}\">");
-        _next.Verify(next => next(), Times.Never);
-    }
-
-    [TestCase(CdpPage.PrnList, "?afterSubmit=True", "/prns")]
-    [TestCase(CdpPage.ComplianceRecord, "?afterSubmit=True", "/obligations/compliance-record?year=2025")]
-    [TestCase(CdpPage.Obligations, "?year=2027&afterSubmit=True", "/obligations?year=2027")]
-    public async Task ForwardsToCdp_WithoutARedirect_AfterAFormIsSent(CdpPage page, string query, string expectedPath)
-    {
-        var context = CreateContext(query);
-
-        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<ContentResult>().Which.Content
-            .Should().Contain($"content=\"0;url={InEnglishInHtml($"{BaseAddress}/producer/{OrganisationId}{expectedPath}")}\">");
-    }
-
-    [Test]
-    public async Task CallsNext_AfterABulkAccept_SoTheAzurePageConfirmsIt()
-    {
-        _session.PrnSession.SelectedPrnIds = [Guid.NewGuid()];
-        var context = CreateContext("?afterBulkAccept=True", action: "AcceptedPrns");
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeNull();
-        _next.Verify(next => next(), Times.Once);
-    }
-
-    [TestCase("SelectMultiplePrns", true, Description = "an address other than the confirmation")]
-    [TestCase("AcceptedPrns", false, Description = "no notes to confirm")]
-    public async Task Redirects_WithTheBulkAcceptMarker_WhenThereIsNothingToConfirm(string action, bool hasNotes)
-    {
-        _session.PrnSession.SelectedPrnIds = hasNotes ? [Guid.NewGuid()] : [];
-        var context = CreateContext("?afterBulkAccept=True", action: action);
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/prns"));
-        _next.Verify(next => next(), Times.Never);
-    }
 
     [Test]
     public void Attribute_RunsBeforeTheActionFiltersThatChangeSession()
@@ -207,65 +147,6 @@ public class RedirectToCdpAttributeTests
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
             .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026"));
-    }
-
-    [TestCase(CdpPage.PrnList, "/prns")]
-    [TestCase(CdpPage.Prn, "/prns/11111111-1111-1111-1111-111111111111")]
-    public async Task Redirects_WithoutAPastYear_OnAPrnPage_WhenMultiYearObligationsAreOff(CdpPage page, string expectedPath)
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
-        var context = CreateContext("?year=2025", null, "11111111-1111-1111-1111-111111111111");
-
-        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
-    }
-
-    [TestCase("", "/obligations/prns.csv?year=2026")]
-    [TestCase("?year=2025", "/obligations/prns.csv?year=2026")]
-    [TestCase("?year=2027", "/obligations/prns.csv?year=2027")]
-    public async Task Redirects_WithAYear_OnTheCsvLink_WhenMultiYearObligationsAreOff(string query, string expectedPath)
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
-        var context = CreateContext(query);
-
-        await CreateFilter(CdpPage.PrnsCsv).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
-    }
-
-    [TestCase("en", "Continue", "?lang=en")]
-    [TestCase("cy", "Parhau", "?lang=cy")]
-    public async Task ForwardingPage_HasTheLanguageATitleAndALinkInThatLanguage(string language, string text, string query)
-    {
-        CultureInfo.CurrentUICulture = new CultureInfo(language);
-        var localizer = new Mock<IStringLocalizer<SharedResources>>();
-        localizer.Setup(x => x["continue"]).Returns(new LocalizedString("continue", text));
-        var context = CreateContext("?afterSubmit=True");
-        context.HttpContext.RequestServices = new ServiceCollection()
-            .AddSingleton(localizer.Object)
-            .BuildServiceProvider();
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        var url = $"{BaseAddress}/producer/{OrganisationId}/prns{query}";
-        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should()
-            .Contain($"<html lang=\"{language}\">")
-            .And.Contain($"<title>{text}</title>")
-            .And.Contain($"content=\"0;url={url}\">")
-            .And.Contain($"<a href=\"{url}\">{text}</a>");
-    }
-
-    [Test]
-    public async Task ForwardingPage_FallsBackToEnglishText_WhenThereIsNoLocalizer()
-    {
-        var context = CreateContext("?afterSubmit=True");
-
-        await CreateFilter(CdpPage.PrnList).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<ContentResult>().Which.Content.Should().Contain("<title>Continue</title>");
     }
 
     [TestCase("POST")]
@@ -376,21 +257,6 @@ public class RedirectToCdpAttributeTests
         _next.Verify(next => next(), Times.Once);
     }
 
-    [TestCase(CdpPage.Obligations, FeatureFlags.ShowPrn)]
-    [TestCase(CdpPage.PrnList, FeatureFlags.ShowPrn)]
-    [TestCase(CdpPage.ChooseYear, FeatureFlags.ShowMultiYearObligations)]
-    [TestCase(CdpPage.ComplianceRecord, FeatureFlags.ShowMultiYearObligations)]
-    public async Task CallsNext_WhenThePageIsSwitchedOff(CdpPage page, string featureFlag)
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(featureFlag)).ReturnsAsync(false);
-        var context = CreateContext();
-
-        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeNull();
-        _next.Verify(next => next(), Times.Once);
-    }
-
     [TestCase(CdpPage.Obligations, "", 2027, "/obligations?year=2027")]
     [TestCase(CdpPage.ObligationsPerMaterial, "", 2027, "/obligations/plastic?year=2027")]
     [TestCase(CdpPage.Obligations, "", 2025, "/obligations/compliance-record?year=2025")]
@@ -406,19 +272,6 @@ public class RedirectToCdpAttributeTests
 
         context.Result.Should().BeOfType<RedirectResult>().Which.Url
             .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
-    }
-
-    [Test]
-    public async Task Redirects_WithTheCurrentYearNotTheSavedOne_WhenMultiYearObligationsAreOff()
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
-        _session.PrnSession.SelectedObligationYear = 2027;
-        var context = CreateContext();
-
-        await CreateFilter(CdpPage.Obligations).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2026"));
     }
 
     [TestCase("Aluminium", "aluminium")]
@@ -452,26 +305,10 @@ public class RedirectToCdpAttributeTests
             .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}/obligations?year=2027"));
     }
 
-    [TestCase(CdpPage.Obligations, "?year=2025", "/obligations?year=2026")]
-    [TestCase(CdpPage.ObligationsPerMaterial, "?year=2024", "/obligations/plastic?year=2026")]
-    [TestCase(CdpPage.Obligations, "?year=2027", "/obligations?year=2027")]
-    public async Task Redirects_IgnoringAPastYear_WhenMultiYearObligationsAreOff(
-        CdpPage page, string query, string expectedPath)
-    {
-        _featureManager.Setup(x => x.IsEnabledAsync(FeatureFlags.ShowMultiYearObligations)).ReturnsAsync(false);
-        var context = CreateContext(query, "plastic");
-
-        await CreateFilter(page).OnActionExecutionAsync(context, _next.Object);
-
-        context.Result.Should().BeOfType<RedirectResult>().Which.Url
-            .Should().Be(InEnglish($"{BaseAddress}/producer/{OrganisationId}{expectedPath}"));
-    }
-
     private RedirectToCdpFilter CreateFilter(CdpPage page) => new(
         page,
         _sessionManager.Object,
         _complianceSchemeService.Object,
-        _featureManager.Object,
         Options.Create(new CsocOptions { WasteObligationsBaseAddress = BaseAddress }),
         // January still belongs to the compliance year before.
         new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero)),

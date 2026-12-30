@@ -1,99 +1,19 @@
 namespace FrontendSchemeRegistration.UI.Helpers;
 
 using System.Globalization;
-using Application.Enums;
 using Application.Extensions;
 using Application.Options;
-using Application.Services.Interfaces;
 using Constants;
 using EPR.Common.Authorization.Models;
 using Extensions;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Logging;
 using Microsoft.FeatureManagement;
 using Sessions;
-using ViewModels;
-using ViewModels.Prns;
 
 public static class CsocHelper
 {
     private const string ProducerPathPrefix = "/producer";
     private const string CsoPathPrefix = "/cso";
-
-    public static CsocViewModel CreateViewModel(
-        bool isApprovedUser,
-        Organisation organisation,
-        DateTime now,
-        CsocOptions options,
-        PrnObligationViewModel? prnObligationViewModel = null,
-        RegistrationSession? registrationSession = null)
-    {
-        // The obligations page passes the year being viewed (e.g. chosen on the Choose a year page), whose deadline is
-        // the end of the following January. Otherwise, use the current compliance year.
-        var hasYear = prnObligationViewModel is { ComplianceYear: > 0 };
-        var year = hasYear ? prnObligationViewModel!.ComplianceYear : now.GetComplianceYear();
-        var submissionDeadline = hasYear
-            ? new DateTime(year + 1, 1, 31, 0, 0, 0, DateTimeKind.Unspecified)
-            : now.GetCsocSubmissionDeadline();
-        var complianceDeclarationStatus = prnObligationViewModel?.ComplianceDeclarationStatus;
-
-        return new CsocViewModel
-        {
-            IsApprovedUser = isApprovedUser,
-            IsDirectProducer = organisation.IsDirectProducer(),
-            IsComplianceScheme = organisation.IsComplianceScheme(),
-            SubmissionDeadline = submissionDeadline,
-            ComplianceYear = year,
-            IsSubmissionDeadlinePassed = now.IsAfterUkDate(submissionDeadline),
-            WasteObligationsBaseAddress = AppendLangQuery(
-                GetWasteObligationsBaseAddress(
-                    options.WasteObligationsBaseAddress,
-                    organisation,
-                    year,
-                    complianceDeclarationStatus,
-                    prnObligationViewModel?.ComplianceDeclarationId,
-                    registrationSession)),
-            IsObligationDataSubmitted = prnObligationViewModel is not null &&
-                                        prnObligationViewModel.OverallStatus != ObligationStatus.NoDataYet,
-            ComplianceDeclarationStatus = complianceDeclarationStatus,
-            NationId = prnObligationViewModel?.NationId
-        };
-    }
-
-    public static async Task<PrnObligationViewModel?> TryGetCsocObligationViewModelAsync(
-        IWebApiGatewayClient webApiGatewayClient,
-        ILogger logger,
-        int complianceYear)
-    {
-        try
-        {
-            var declaration = await webApiGatewayClient.GetLatestComplianceDeclaration(complianceYear);
-            if (declaration is null)
-            {
-                return new PrnObligationViewModel();
-            }
-
-            return new PrnObligationViewModel
-            {
-                ComplianceDeclarationStatus = declaration.Status,
-                ComplianceDeclarationId = declaration.Id
-            };
-        }
-        catch (HttpRequestException ex)
-        {
-            return HandleLoadFailure(ex);
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            return HandleLoadFailure(ex);
-        }
-
-        PrnObligationViewModel HandleLoadFailure(Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to load compliance declaration for year {ComplianceYear}", complianceYear);
-            return new PrnObligationViewModel();
-        }
-    }
 
     /// <summary>
     ///     The account home tile's link to EPR Next Gen Manage Obligations (its 'Choose a year' page), or null when
@@ -190,61 +110,6 @@ public static class CsocHelper
         }
 
         return GetWasteObligationsOrganisationUrl(baseEndpoint, organisation, registrationSession, pagePath);
-    }
-
-    private static string? GetWasteObligationsBaseAddress(
-        string? baseEndpoint,
-        Organisation organisation,
-        int complianceYear,
-        ComplianceDeclarationStatus? complianceDeclarationStatus,
-        string? complianceDeclarationId,
-        RegistrationSession? registrationSession)
-    {
-        if (string.IsNullOrWhiteSpace(baseEndpoint) ||
-            !organisation.Id.HasValue)
-        {
-            return baseEndpoint;
-        }
-
-        var documentType = GetDocumentType(organisation);
-
-        if (documentType is null)
-        {
-            return baseEndpoint;
-        }
-
-        var normalizedBaseEndpoint = baseEndpoint.TrimEnd('/');
-        var organisationId = organisation.Id.Value;
-        var canView = complianceDeclarationStatus is ComplianceDeclarationStatus.Submitted
-            or ComplianceDeclarationStatus.Accepted;
-
-        return documentType switch
-        {
-            "certificate" when canView && !string.IsNullOrWhiteSpace(complianceDeclarationId) =>
-                $"{normalizedBaseEndpoint}{ProducerPathPrefix}/{organisationId}/compliance/certificate/{complianceDeclarationId}",
-            "certificate" =>
-                $"{normalizedBaseEndpoint}{ProducerPathPrefix}/{organisationId}/compliance/certificate?year={complianceYear}",
-            "statement" when canView && !string.IsNullOrWhiteSpace(complianceDeclarationId) =>
-                $"{normalizedBaseEndpoint}{CsoPathPrefix}/{GetSchemeId(organisationId, registrationSession)}/compliance/statement/{complianceDeclarationId}",
-            "statement" =>
-                $"{normalizedBaseEndpoint}{CsoPathPrefix}/{GetSchemeId(organisationId, registrationSession)}/compliance/statement?year={complianceYear}",
-            _ => baseEndpoint
-        };
-    }
-
-    private static string? GetDocumentType(Organisation organisation)
-    {
-        if (organisation.IsComplianceScheme())
-        {
-            return "statement";
-        }
-
-        if (organisation.IsDirectProducer())
-        {
-            return "certificate";
-        }
-
-        return null;
     }
 
     private static Guid GetSchemeId(Guid organisationId, RegistrationSession? registrationSession) =>
